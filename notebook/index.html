@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文档编辑器</title>
+<link rel="stylesheet" href="assets/css/editor.css">
+<script src="assets/js/bootstrap.js"></script>
+</head>
+<body class="read-only">
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5M21 9H10a6 6 0 0 0 0 12"/></symbol>
+  <symbol id="i-paint" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="6" rx="1.5"/><path d="M16 6h4v7h-9v3M9 16h4v6H9z"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m14 3 7 7a1 1 0 0 1 0 1.5L11.5 21H7l-5-5a1 1 0 0 1 0-1.5L12.5 3a1 1 0 0 1 1.5 0ZM7 9l8 8M11 21h11"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-highlight" viewBox="0 0 24 24"><path d="m14 3 7 7-9 9-7-7zM5 12l-3 7 7-3M2 22h16M10 7l7 7"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M3 4h18M3 9h12M3 14h18M3 19h12"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M3 4h18M6 9h12M3 14h18M6 19h12"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M3 4h18M9 9h12M3 14h18M9 19h12"/></symbol>
+  <symbol id="i-align-justify" viewBox="0 0 24 24"><path d="M3 4h18M3 9h18M3 14h18M3 19h18"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01" stroke-width="2"/></symbol>
+  <symbol id="i-ordered" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M2 3h2v5M2 8h3M2 13c0-2 3-2 3-.5 0 1-3 2.5-3 4h3M2 20h3"/></symbol>
+  <symbol id="i-indent" viewBox="0 0 24 24"><path d="M3 4h18M10 9h11M10 14h11M3 19h18m0-11 4 4-4 4"/></symbol>
+  <symbol id="i-outdent" viewBox="0 0 24 24"><path d="M3 4h18M10 9h11M10 14h11M3 19h18M7 8l-4 4 4 4"/></symbol>
+  <symbol id="i-spacing" viewBox="0 0 24 24"><path d="M11 5h10M11 12h10M11 19h10M4 3v18M1 6l3-3 3 3M1 18l3 3 3-3"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m7.5 11.5 3 3 6-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4M9 16l-2 2a4 4 0 0 1-5.7-5.7l5-5A4 4 0 0 1 12 7m0 10a4 4 0 0 0 5.7 0l5-5A4 4 0 0 0 17 6.3l-2 2" transform="translate(1 -1) scale(.9)"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 5C5 5 3 8 3 12v7h7v-7H6c0-3 1-4 4-4V5ZM22 5c-5 0-7 3-7 7v7h7v-7h-4c0-3 1-4 4-4V5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 12h18"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-document" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-floating-window" viewBox="0 0 24 24"><g opacity=".42"><path d="M7.5 7.5h-3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M2.5 12h4"/></g><g class="floating-icon-front"><rect x="10" y="2.5" width="12" height="10.5" rx="2"/><path d="M10 6.5h12"/></g></symbol>
+  <symbol id="i-restore-window" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 8V3h13v13h-5M3 12h13"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
+  <symbol id="i-file-upload" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 18v-7m-3 3 3-3 3 3"/></symbol>
+</svg>
+<header class="document-header" aria-label="文档操作">
+  <button class="document-action floating-action" id="float-current-file" type="button" title="悬浮窗口" aria-label="悬浮当前文件"><svg class="icon" aria-hidden="true"><use href="#i-floating-window"/></svg></button>
+  <div class="file-capsule" id="file-capsule">
+    <button class="file-toggle" id="file-toggle" type="button" title="展开工作台文件列表" aria-label="文件" aria-expanded="false" aria-controls="capsule-content"><svg class="icon"><use href="#i-document"/></svg></button>
+    <div class="capsule-content" id="capsule-content" inert aria-hidden="true"><div class="capsule-files" id="capsule-files" role="list" aria-label="已加入的文件"></div><button class="capsule-add" id="capsule-add" type="button" title="添加文件" aria-label="添加文件" aria-expanded="false" aria-controls="file-upload-panel"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+  </div>
+  <button class="document-action" id="share-document" type="button" title="分享">分享</button>
+  <button class="document-action primary" id="document-mode" type="button" title="进入编辑状态">编辑</button>
+</header>
+<nav class="document-tabs" aria-label="文档标签页"><div class="tab-strip" id="workspace-tabs" role="tablist" aria-label="已打开的文稿和文件"></div></nav>
+<div class="editor-toolbar-region">
+<div class="toolbar" id="toolbar" role="toolbar" aria-label="文档格式工具栏">
+  <button class="tool insert" id="insert" title="插入内容" aria-label="插入内容" aria-haspopup="menu"><svg class="icon"><use href="#i-plus"/></svg></button>
+  <span class="separator"></span>
+  <button class="tool" data-command="undo" title="撤销 · ⌘ Z" aria-label="撤销"><svg class="icon"><use href="#i-undo"/></svg></button>
+  <button class="tool" data-command="redo" title="重做 · ⌘ ⇧ Z" aria-label="重做"><svg class="icon"><use href="#i-redo"/></svg></button>
+  <button class="tool" id="paint" title="格式刷：选中来源文字后点击，再选中目标文字" aria-label="格式刷" aria-pressed="false"><svg class="icon"><use href="#i-paint"/></svg></button>
+  <button class="tool" data-command="removeFormat" title="清除文字格式" aria-label="清除文字格式"><svg class="icon"><use href="#i-eraser"/></svg></button>
+  <span class="separator"></span>
+  <span class="select-wrap style-select"><select id="block" aria-label="段落样式" title="段落样式"><option value="p">正文</option><option value="h1">标题 1</option><option value="h2">标题 2</option><option value="h3">标题 3</option></select><svg class="icon chevron"><use href="#i-chevron"/></svg></span>
+  <span class="select-wrap font-select"><select id="size" aria-label="字号" title="字号"><option value="12">12px</option><option value="14">14px</option><option value="16" selected>16px</option><option value="18">18px</option><option value="20">20px</option><option value="24">24px</option><option value="32">32px</option></select><svg class="icon chevron"><use href="#i-chevron"/></svg></span>
+  <button class="tool" data-command="bold" title="粗体 · ⌘ B" aria-label="粗体" aria-pressed="false"><b>B</b></button>
+  <button class="tool" data-command="italic" title="斜体 · ⌘ I" aria-label="斜体" aria-pressed="false"><i>I</i></button>
+  <button class="tool" data-command="strikeThrough" title="删除线" aria-label="删除线" aria-pressed="false"><span class="strike">S</span></button>
+  <button class="tool" data-command="underline" title="下划线 · ⌘ U" aria-label="下划线" aria-pressed="false"><span class="under">U</span></button>
+  <button class="tool" id="text-options" title="更多文字格式" aria-label="更多文字格式"><span style="font-size:20px">T<span style="font-size:11px;vertical-align:super">↕</span></span></button>
+  <span class="separator"></span>
+  <span class="dropdown-pair"><button class="tool" id="color" title="文字颜色" aria-label="文字颜色"><span class="color-icon" id="color-icon">A</span></button><button class="dropdown" id="color-menu" title="选择文字颜色" aria-label="选择文字颜色"><svg class="icon chevron"><use href="#i-chevron"/></svg></button></span>
+  <span class="dropdown-pair"><button class="tool" id="highlight" title="文字高亮" aria-label="文字高亮"><svg class="icon highlight-icon"><use href="#i-highlight"/></svg></button><button class="dropdown" id="highlight-menu" title="选择高亮颜色" aria-label="选择高亮颜色"><svg class="icon chevron"><use href="#i-chevron"/></svg></button></span>
+  <span class="separator"></span>
+  <span class="dropdown-pair"><button class="tool" id="align" title="段落对齐" aria-label="段落对齐"><svg class="icon"><use href="#i-align-left"/></svg></button><button class="dropdown" id="align-menu" title="选择对齐方式" aria-label="选择对齐方式"><svg class="icon chevron"><use href="#i-chevron"/></svg></button></span>
+  <button class="tool" data-command="insertUnorderedList" title="无序列表" aria-label="无序列表" aria-pressed="false"><svg class="icon"><use href="#i-list"/></svg></button>
+  <button class="tool" data-command="insertOrderedList" title="有序列表" aria-label="有序列表" aria-pressed="false"><svg class="icon"><use href="#i-ordered"/></svg></button>
+  <button class="tool" data-command="indent" title="增加缩进" aria-label="增加缩进"><svg class="icon"><use href="#i-indent"/></svg></button>
+  <button class="tool" data-command="outdent" title="减少缩进" aria-label="减少缩进"><svg class="icon"><use href="#i-outdent"/></svg></button>
+  <button class="tool" id="spacing" title="行距" aria-label="行距"><svg class="icon"><use href="#i-spacing"/></svg></button>
+  <span class="separator"></span>
+  <button class="tool" id="task" title="待办清单" aria-label="待办清单"><svg class="icon"><use href="#i-task"/></svg></button>
+  <button class="tool" id="link" title="插入链接 · ⌘ K" aria-label="插入链接"><svg class="icon"><use href="#i-link"/></svg></button>
+  <span class="separator"></span>
+  <button class="tool more" id="more" title="更多" aria-label="更多" aria-haspopup="menu"><svg class="icon"><use href="#i-more"/></svg></button>
+</div>
+</div>
+<div class="workspace-content" id="workspace-content">
+<main class="document" id="editor" contenteditable="false" aria-readonly="true" role="textbox" aria-label="文档正文" aria-multiline="true" spellcheck="false">
+  <h1>更优的工作模式</h1>
+  <p>硬件也就捣鼓到这个地步吧，现在我们来设计软件，来设计配套的agent系统。这是一个需要设计很久的工程——但显然我没有这个精力——也没有这个审美！有任何比“一坨垃圾”更能形容我前端审美的词语吗？what am i thinking? 我只能一点一点做，同时希望我的审美可以开窍吧！</p>
+  <p>那我要怎么一点一点做把我的功能完善起来呢？我似乎在DevOps课上捡了一些东西，比如微服务架构——我能通过这个我新学的词来构建起我想要的东西吗？</p>
+  <blockquote>微服务架构（Microservices Architecture）是一种<strong>将单个应用拆分为一组小型、独立部署的服务</strong>的软件架构风格。每个服务围绕特定业务能力构建，拥有清晰的边界，可以独立开发、测试、部署、扩展和运维，服务之间通过轻量级协议（如 HTTP/REST、gRPC、消息队列）通信。</blockquote>
+  <p>听上去有点难……我尽量尝试一下吧。</p>
+  <h2>一个文件协作系统</h2>
+  <p>目前没有什么太好的想法，所以只能想一个功能做一个功能，然后思考怎么借用微服务架构的方式把这些功能连到一起去，比如，我现在需要一个文件协作系统。我不想切屏操作了，我想直接在一个屏幕上操作。</p>
+</main>
+<section class="file-view" id="file-view" contenteditable="false" role="tabpanel" aria-label="文件预览" hidden></section>
+<section class="floating-placeholder" id="floating-placeholder" aria-label="独立文件窗口" hidden></section>
+</div>
+<header class="detached-window-header" id="detached-window-header"><span id="detached-window-icon"></span><span class="detached-window-name" id="detached-window-name">正在打开文件…</span><div class="detached-zoom-controls" aria-label="文件缩放"><button class="detached-window-tool" id="file-zoom-out" type="button" aria-label="缩小文件" title="缩小"><svg class="icon"><use href="#i-minus"/></svg></button><button class="detached-window-tool zoom-fit" id="file-zoom-fit" type="button" aria-label="适应窗口宽度" title="适应窗口宽度">100%</button><button class="detached-window-tool" id="file-zoom-in" type="button" aria-label="放大文件" title="放大"><svg class="icon"><use href="#i-plus"/></svg></button></div><span class="detached-window-status" id="detached-window-status"></span><button class="detached-window-tool" id="restore-detached-file" type="button" aria-label="还原到工作区" title="还原到工作区"><svg class="icon"><use href="#i-restore-window"/></svg></button><button class="detached-window-tool close" id="close-detached-file" type="button" aria-label="关闭文件窗口" title="关闭文件窗口"><svg class="icon"><use href="#i-close"/></svg></button></header>
+<div class="detached-window-resizer" id="detached-window-resizer" title="拖动调整窗口大小" aria-label="调整文件窗口大小"></div>
+<nav class="heading-rail" id="heading-rail" aria-label="标题定位"></nav>
+<footer class="footer"><span id="count">0字</span><span class="save-status" id="save-status" role="status" aria-live="polite"></span></footer>
+<div class="popover" id="popover" role="menu"></div>
+<div class="toast" id="toast" role="status"></div>
+<dialog class="dialog" id="link-dialog" aria-labelledby="link-title"><form id="link-form"><div class="dialog-header"><h2 id="link-title">插入链接</h2><button type="button" class="tool" data-close="link-dialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><label for="link-text">显示文字</label><input id="link-text" autocomplete="off"><label for="link-url">链接地址</label><input id="link-url" placeholder="https://example.com" autocomplete="off" required><div class="dialog-buttons"><button type="button" class="button" data-close="link-dialog">取消</button><button class="button primary" type="submit">插入</button></div></form></dialog>
+<dialog class="dialog" id="find-dialog" aria-labelledby="find-title"><form id="find-form"><div class="dialog-header"><h2 id="find-title">在文档中查找</h2><button type="button" class="tool" data-close="find-dialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><label for="find-input">查找文字</label><input id="find-input" autocomplete="off" placeholder="输入关键词"><div class="find-status" id="find-status"></div><div class="dialog-buttons"><button type="button" class="button" data-close="find-dialog">关闭</button><button class="button primary" type="submit">查找下一处</button></div></form></dialog>
+<input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+<section class="file-upload-panel" id="file-upload-panel" role="dialog" aria-label="添加文件" hidden>
+  <div class="file-upload-head"><span>添加文件</span><button class="tool" id="close-file-upload" type="button" aria-label="关闭文件拖放区"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <button class="new-note-option" id="new-note-option" type="button" aria-label="新建 Note"><span id="new-note-icon"></span><span><strong>新建 Note</strong><small>写下一份新的笔记</small></span></button>
+  <div class="file-drop-zone" id="file-drop-zone"><svg class="icon"><use href="#i-file-upload"/></svg><strong>拖动文件到这里</strong><button class="choose-files" id="choose-files" type="button">或从电脑选择文件</button></div>
+  <div class="workspace-backup-actions"><button type="button" id="export-workspace-backup">导出工作台备份</button><button type="button" id="import-workspace-backup">导入备份</button></div>
+  <div class="file-upload-foot"><span>Word · PDF · PPT 等文件</span><span id="file-storage-hint">仅保存在本机</span></div>
+</section>
+<input type="file" id="attachment-input" multiple hidden>
+<input type="file" id="backup-input" accept=".zhixu,application/json" hidden>
+<div class="file-name-tooltip" id="file-name-tooltip" role="tooltip" hidden></div>
+<!-- Local ZIP support: fflate 0.8.4; https://github.com/101arrowz/fflate -->
+<script src="assets/vendor/fflate.js"></script>
+<script src="assets/vendor/pdf-loader.js"></script>
+<script src="assets/js/file-graphic.js"></script>
+<script src="assets/js/editor.js"></script>
+</body>
+</html>

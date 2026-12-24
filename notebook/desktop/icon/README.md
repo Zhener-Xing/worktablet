@@ -1,0 +1,7 @@
+# worktablet
+
+用内置 imagegen 生成透明背景的 PNG。运行 `npm run build` 会用 macOS 的 sips 和 iconutil 将同一张原图打包成各尺寸的应用图标。
+
+## 生成提示词
+
+Design a beautiful, distinctive macOS application icon for a personal notebook and study workspace called worktablet. Output exactly one square 1:1 high-resolution production app icon PNG with real transparency outside the tile. Straight-on, orthographic, perfectly upright. The tile is a single deep ocean teal continuous-corner rounded square centered on the transparent artboard, occupying 82% of the image width and height, with equal transparent space on all sides and a subtle natural lower shadow. Rich luminous jade teal at upper left flowing to very dark petrol teal at the bottom right, a fine satin chamfer catching light. A single bold custom monogram in the center: a sculptural lowercase w formed by a folded ribbon of warm ivory paper, resembling a little open book seen head-on. Two smooth deep valleys and a crisp center fold. Mint tinted inner faces and a small warm vermilion-red ribbon bookmark with a v-notch just below the right page, an intentional accent. The w book fills 70 percent of the tile width. A premium tactile, softly dimensional paper sculpture with clean contours, precise occlusion shadows and gentle lighting from the upper left. Simple, joyful, graphic silhouette with dramatic contrast readable at 16 pixels. No other letters, no words, no writing, no additional objects, no stars, no border, no screen mockup, no backdrop beyond the icon tile.

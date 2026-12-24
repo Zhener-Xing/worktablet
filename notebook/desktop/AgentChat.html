@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root { color-scheme:light dark; --ink:#25232b; --muted:#696673; --accent:#006f60; --tint:#e2f3ed; --code:#f3f3f6; --line:#dcdde3 }
+@media (prefers-color-scheme:dark) {
+  :root { --ink:#f0eff3; --muted:#bbb9c4; --accent:#80e1c9; --tint:#22453f; --code:#36363a; --line:#53535b }
+}
+body { margin:0; padding:10px 16px 12px; background:Canvas; color:var(--ink); font:15px/1.65 -apple-system,sans-serif; overflow-wrap:anywhere }
+aside,footer { color:var(--muted); white-space:pre-wrap }
+aside:not(:empty),footer:not(:empty) { padding:10px 0 }
+.active,.link { color:var(--accent) }
+article { scroll-margin-top:8px }
+article+article { margin-top:18px }
+header { font-size:12px; font-weight:600; color:var(--accent); margin-bottom:4px }
+.streaming header::after { content:' · 正在生成'; color:var(--muted); font-weight:400 }
+.question { width:fit-content; max-width:90%; margin-left:auto }
+.question header { text-align:right; color:var(--muted) }
+.question .message { background:var(--tint); border-radius:14px 4px 14px 14px; padding:6px 12px }
+p,ul,ol,pre,blockquote,table { margin:.6em 0 }
+ul,ol { padding-left:1.55em }
+h1,h2,h3,h4,h5,h6 { margin:1em 0 .45em; font-size:1.06em; line-height:1.4 }
+h1 { font-size:1.32em } h2 { font-size:1.18em }
+.message>:first-child { margin-top:0 } .message>:last-child { margin-bottom:0 }
+blockquote { border-left:3px solid var(--accent); padding-left:12px; color:var(--muted) }
+code { font: .9em/1.55 ui-monospace,monospace; padding:2px 4px; border-radius:4px; background:var(--code) }
+pre { background:var(--code); padding:12px; border-radius:8px }
+pre code { padding:0 }
+pre,table,.display { display:block; overflow-x:auto; max-width:100% }
+table { border-collapse:collapse; font-size:.94em }
+th,td { border:1px solid var(--line); padding:4px 9px; min-width:3em }
+th { background:var(--code) }
+.display { padding:.4em 0; text-align:center }
+.inline { display:inline-block; max-width:100%; overflow-x:auto; vertical-align:middle }
+math { font-size:1.13em }
+</style>
+<aside></aside>
+<main aria-label="对话记录" aria-live="polite"></main>
+<footer></footer>
+</html>

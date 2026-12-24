@@ -1,0 +1,20 @@
+{
+  "name": "worktablet-library",
+  "version": "2.0.0",
+  "private": true,
+  "description": "知序图书馆与书架",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test test-tools.js test-ai.js",
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.12.0"
+  }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>worktablet · 课件扫描</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1f3;color:#182b38;font:16px system-ui,sans-serif}main{max-width:1280px;margin:auto;padding:24px}h1{font-size:26px;margin:0 0 8px}p{line-height:1.6}section{background:white;padding:20px;border-radius:16px;margin-top:18px}.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}button,select{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid #bac6cc;background:white}button{cursor:pointer}button.primary{background:#12695c;color:white;border:0}button:disabled{opacity:.5;cursor:wait}canvas{display:block;width:100%;height:auto;background:#182b38;touch-action:none;margin-top:16px;border-radius:8px}#status{white-space:pre-wrap;font-size:14px}#previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}#previews img{width:100%;height:auto;display:block;margin:10px 0}a{color:#12695c}label{display:flex;gap:8px;align-items:center}.hint{color:#526675;font-size:14px}figure{margin:0}figcaption{font-weight:600}
+</style>
+<main>
+<h1>worktablet · 课件扫描</h1>
+<p>确认框住的是课件页面。按左上、右上、右下、左下选择四角，或拖动已有角点。选择原课件比例可以减小侧拍造成的拉伸。白底彩色版会尽量去除底色和阴影，保留文字、图片与图表的颜色。</p>
+<section>
+<div class="controls">
+<label>候选区域 <select id="candidate"><option value="">手动选择</option></select></label>
+<button id="reset">重选四角</button>
+<label>页面比例 <select id="aspect"><option value="auto">估算比例</option><option value="4:3">4:3</option><option value="16:9">16:9</option></select></label>
+<label><input type="checkbox" id="flip">左右翻转</label>
+<label>顺时针旋转 <select id="rotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+<button class="primary" id="scan">拉正并保存</button>
+</div>
+<p class="hint" id="coordinate"></p>
+<canvas id="photo"></canvas>
+</section>
+<section aria-live="polite"><div id="status">自动框选可能包含其他屏幕，请先核对。原图保持不变。</div></section>
+<section id="previews" hidden></section>
+</main>
+<script>
+const config=/*CONFIG*/;
+const $=id=>document.getElementById(id);
+const canvas=$('photo'),ctx=canvas.getContext('2d'),photo=new Image();
+let points=config.candidates[0]?.corners.map(p=>[...p])??[],drag=-1;
+canvas.width=config.width;canvas.height=config.height;
+for(const candidate of config.candidates){const option=document.createElement('option');option.value=candidate.id;option.textContent=`区域 ${candidate.id}（评分 ${candidate.score.toFixed(2)}）`;$('candidate').append(option)}
+if(config.candidates.length)$('candidate').value='1';
+if([...$('aspect').options].some(o=>o.value===config.aspect))$('aspect').value=config.aspect;
+else{const option=document.createElement('option');option.value=config.aspect;option.textContent=config.aspect;$('aspect').append(option);$('aspect').value=config.aspect}
+function render(){ctx.drawImage(photo,0,0);if(points.length){ctx.strokeStyle='#45ffd2';ctx.lineWidth=Math.max(3,canvas.width/400);ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(points.length===4)ctx.closePath();ctx.stroke();points.forEach(([x,y],i)=>{ctx.fillStyle='#12695c';ctx.beginPath();ctx.arc(x,y,canvas.width/100,0,2*Math.PI);ctx.fill();ctx.fillStyle='white';ctx.font=`bold ${canvas.width/65}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,x,y)})}$('coordinate').textContent=`原图 ${config.width} × ${config.height} · 已选 ${points.length}/4 角`;$('scan').disabled=points.length!==4}
+photo.onload=render;photo.src='/original';
+function locationOf(event){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(canvas.width-1,(event.clientX-r.left)*canvas.width/r.width)),Math.max(0,Math.min(canvas.height-1,(event.clientY-r.top)*canvas.height/r.height))]}
+canvas.onpointerdown=event=>{const p=locationOf(event);const r=canvas.getBoundingClientRect();drag=points.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<22*canvas.width/r.width);if(drag<0&&points.length<4){points.push(p);drag=points.length-1}if(drag>=0)canvas.setPointerCapture(event.pointerId);render()};
+canvas.onpointermove=event=>{if(drag>=0){points[drag]=locationOf(event);render()}};
+canvas.onpointerup=()=>{drag=-1};canvas.onpointercancel=()=>{drag=-1};
+$('reset').onclick=()=>{points=[];$('candidate').value='';render()};
+$('candidate').onchange=()=>{points=config.candidates.find(c=>c.id===Number($('candidate').value))?.corners.map(p=>[...p])??[];render()};
+$('scan').onclick=async()=>{if(points.length!==4)return;$('scan').disabled=true;$('status').textContent='正在校正并保存…';try{const response=await fetch('/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({corners:points,aspect:$('aspect').value,flip:$('flip').checked,rotate:Number($('rotate').value)})});const result=await response.json();if(!response.ok)throw new Error(result.error);$('status').textContent=`已保存 ${result.size.join(' × ')} 像素\n${result.output}\n${result.warnings.join('\n')}\n模糊、遮挡或过曝造成的内容缺失不能通过拉正恢复。`;$('previews').replaceChildren();for(const [name,label] of [['rectified.png','彩色拉正'],['enhanced.png','白底彩色'],['text.png','文字黑白版']]){const figure=document.createElement('figure'),caption=document.createElement('figcaption'),img=new Image(),link=document.createElement('a');caption.textContent=label;img.src=result.images[name];img.alt=label;link.href=img.src;link.download=name;link.textContent='下载图片';figure.append(caption,img,link);$('previews').append(figure)}$('previews').hidden=false}catch(error){$('status').textContent=`处理失败：${error.message}`}finally{$('scan').disabled=false}};
+</script>
+</html>

@@ -1,0 +1,1 @@
+if(new URLSearchParams(location.search).has('floating'))document.documentElement.classList.add('detached-file-page','detached-loading');

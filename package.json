@@ -1,0 +1,24 @@
+{
+  "name": "worktablet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "worktablet 桌面工作台、图书馆、智能助手及眼镜接收器",
+  "scripts": {
+    "agent": "node agent",
+    "eval:agent": "node agent/evals/runner.js",
+    "test:agent": "node --test agent/*.test.js daily/test-tools.js daily/test-ai.js",
+    "receive": "node src/worktablet/receive_ble.ts",
+    "scan": ".venv/bin/python scripts/scan_ppt.py",
+    "build": "bash notebook/desktop/build.sh",
+    "start": "open ./worktablet.app",
+    "receiver:install": ".venv/bin/python scripts/background_service.py install",
+    "receiver:status": ".venv/bin/python scripts/background_service.py status",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}

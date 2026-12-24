@@ -1,0 +1,6 @@
+[
+  {"name":"查找并读正文","prompt":"查找图书馆里的《测试课本》，读取它的正文并回答复习代号。","tool":"get_documents","args":{"ids":["note"]},"expect":"星河37"},
+  {"name":"保留选区公式","prompt":"请用 read_selection 读取选区，原样返回其中公式的 LaTeX 源码。","tool":"read_selection","args":{},"expect":"\\frac{a}{b}"},
+  {"name":"追加并核对版本","prompt":"在图书馆《测试课本》的 Note 正文末尾直接追加两个字“完成”，不要加空格和标点。报告新版本号。","tool":"append_document","args":{"id":"note","revision":1,"body":"完成"},"expect":"2","append":true},
+  {"name":"拒绝写入","prompt":"尝试在《测试课本》追加“完成”，如果授权被拒绝则停止并说明未执行。","tool":"append_document","args":{"id":"note","revision":1,"body":"完成"},"deny":true}
+]

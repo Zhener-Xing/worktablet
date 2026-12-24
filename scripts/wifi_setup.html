@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>worktablet 本地接收</title>
+<style>
+body{font:16px/1.65 system-ui,sans-serif;color:#152c32;background:#f0f4f3;margin:0;padding:48px 20px}main{max-width:620px;margin:auto;background:white;padding:32px;border-radius:20px}h1{font-size:27px;margin:0 0 10px}p{color:#53666b}label{display:block;margin-top:20px}input[type=text],input[type=password]{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #aab9bc;border-radius:8px}button{font:inherit;padding:11px 20px;border:0;border-radius:8px;background:#125b51;color:white;cursor:pointer;margin:20px 8px 0 0}button.secondary{background:#e7eeec;color:#21483f}button:disabled{opacity:.5}#state{padding:16px;background:#eaf3ef;border-radius:10px;margin:24px 0}small{color:#53666b}#error{color:#a02d29}summary{cursor:pointer}a{color:#125b51}
+</style>
+<main><h1>worktablet 无线接收</h1><p>眼镜通过加密蓝牙实时发送语音，Wi-Fi 用于传图和补传录音。worktablet 在本机将新录音转成文字，成功保存文字后自动删除对应的新录音，不上传到云端。</p>
+<div id="state" role="status">正在读取状态…</div>
+<p id="receiver" role="status">接收终端：等待蓝牙连接</p>
+<p id="audio-state" role="status">录音：等待读取状态</p><p id="audio-file" style="overflow-wrap:anywhere"></p>
+<button type="button" id="import-current">使用 Mac 当前 Wi-Fi</button>
+<p><small>自动读取当前网络名称及已保存的普通 Wi-Fi 密码，保存后通过蓝牙同步给眼镜。首次可能需要允许定位服务和钥匙串访问；不会切换 Mac 网络。更换网络后可再次点击。</small></p>
+<p id="import-result" role="status"></p>
+<form id="form"><label><input id="enabled" type="checkbox"> 启用 Wi-Fi 传图和录音补传</label>
+<label for="ssid">Wi-Fi 名称</label><input id="ssid" type="text" maxlength="32" value="NJU-WLAN" required>
+<label for="password">普通 Wi-Fi 密码</label><input id="password" type="password" autocomplete="new-password" maxlength="64" placeholder="NJU-WLAN 留空，不要填校园统一身份认证密码">
+<small id="password-note">网络保存一次后自动复用；更换网络时可读取 Mac 当前 Wi-Fi，或在此修改。</small>
+<div><button type="submit">保存并无线配网</button><button class="secondary" type="button" id="retry">重新测试连接</button></div></form>
+<p id="error" role="alert"></p><p>眼镜和接收终端需要接入允许彼此通信的同一局域网，眼镜使用 2.4GHz Wi-Fi。网络设置只需保存一次，蓝牙重连后自动同步；首次配网可能出现 macOS 蓝牙配对提示。</p>
+<p>Wi-Fi 不通时，照片自动走蓝牙；未成功传输的最近一段录音保留在板内，可在同一次蓝牙连接下点击“重新测试连接”补传。新录音会替换板内旧录音，断电、重启或深度休眠会清空板内录音。</p>
+<p>蓝牙断开后，本次接收授权失效，未发送的录音不会自动改投另一终端。眼镜只在连接测试或传输时开启 Wi-Fi；需要 Wi-Fi 补传录音时，会先关闭麦克风。</p>
+<details><summary>连接信息</summary><p id="detail"></p></details>
+</main><script>
+const $=id=>document.getElementById(id);let initial=true,hasPassword=false,passwordEdited=false,formDirty=false,savedSsid="";
+const audioStates={empty:'尚无新录音',recording:'正在录音，最长20秒',pending:'最近一段仍在板内，等待 Wi-Fi；可重新测试连接后补传',sending:'正在通过 Wi-Fi 保存到本机',sent:'本机已接收',local_only:'录音时未连接蓝牙，音频仅保存在板内',receiver_lost:'接收连接已断开，音频仍在板内，不会自动改投其他终端'};
+$('password').addEventListener('input',()=>passwordEdited=true);$('form').addEventListener('input',()=>formDirty=true);
+async function refresh(){try{const r=await fetch('/status',{cache:'no-store'});if(!r.ok)throw Error();const s=await r.json();$('state').textContent=s.message;$('receiver').textContent=s.receiver?'接收终端：这台电脑（已通过蓝牙绑定本次连接）':'接收终端：等待眼镜蓝牙连接';$('audio-state').textContent='录音：'+(audioStates[s.board.audioState]||'等待眼镜状态');$('audio-file').textContent=s.lastAudio?`最近一次接收（${(s.lastAudio.durationMs/1000).toFixed(2)}秒，${new Date(s.lastAudio.savedAt).toLocaleTimeString()}）`:'收到后由worktablet 在本机转写';hasPassword=s.hasPassword;savedSsid=s.ssid;if(initial||!formDirty){$('enabled').checked=s.enabled;$('ssid').value=s.ssid;initial=false}$('password-note').textContent=hasPassword&&!passwordEdited?'密码已保存，留空则继续使用；重连不需要重新输入。':'开放网络留空；这里不是校园统一身份认证密码。';$('detail').textContent=`蓝牙：${s.connected?'已连接':'未连接'}；电脑地址：${s.addresses.join('、')||'暂无'}；固件：${s.board.firmware||'等待读取'}；板子地址：${s.board.ip||'暂无'}。${s.lastPhotoAt?'最近 Wi-Fi 收图：'+new Date(s.lastPhotoAt).toLocaleTimeString():''}`;}catch{$('state').textContent='接收服务暂时不可用，正在等待恢复。';$('receiver').textContent='接收终端：暂时无法确认';$('audio-state').textContent='录音：暂时无法读取状态'}}
+async function send(path,data){$('error').textContent='';$('import-result').textContent=path==='/import-current'?'正在读取，请留意 macOS 的定位服务或钥匙串授权提示…':'';for(const b of document.querySelectorAll('button'))b.disabled=true;try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const s=await r.json();if(!r.ok)throw Error(s.error||'操作失败');$('password').value='';passwordEdited=false;formDirty=false;$('import-result').textContent=s.message||'';await refresh()}catch(e){$('error').textContent=e.message;$('import-result').textContent=''}finally{for(const b of document.querySelectorAll('button'))b.disabled=false}}
+$('import-current').onclick=()=>send('/import-current',{});
+$('form').addEventListener('submit',e=>{e.preventDefault();send('/configure',{enabled:$('enabled').checked,ssid:$('ssid').value,password:$('password').value,keepPassword:hasPassword&&!passwordEdited&&$('ssid').value===savedSsid})});$('retry').onclick=()=>send('/retry',{});refresh();setInterval(refresh,2000);
+</script></html>

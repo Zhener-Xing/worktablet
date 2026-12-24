@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>worktablet · 书架</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="reorder.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<aside>
+  <header>
+    <h1 id="shelf-title"><span data-icon="shelf"></span>书架 <small id="total"></small></h1>
+    <h1 id="library-title" hidden><span data-icon="books"></span>图书馆</h1>
+    <div class="tools">
+      <button id="add-books" title="从图书馆选书" data-icon="books" aria-label="从图书馆选书"></button>
+      <button id="root" title="新建一本书" data-icon="plus" aria-label="新建一本书"></button>
+    </div>
+  </header>
+  <button id="back" hidden>‹ 返回全部图书</button>
+  <section id="cabinets" aria-label="图书分类" hidden>
+    <div id="cabinet-filters"></div>
+    <div class="cabinet-heading">书柜</div>
+    <div id="cabinet-list"></div>
+  </section>
+  <div class="browse">
+    <label class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="搜索书架" aria-label="搜索书架"></label>
+    <div class="section" hidden><span id="count">全部图书</span><button id="select">多选</button></div>
+  </div>
+  <nav id="tree" aria-label="书架"></nav>
+  <footer id="create-book"><button class="primary" id="new"><span data-icon="edit"></span>新建 Note</button><button id="folder" title="新建顶层文件夹" data-icon="newFolder" aria-label="新建顶层文件夹"></button></footer>
+  <footer id="batch" hidden><button id="file-books">放入书柜</button><button class="primary" id="shelve"></button></footer>
+  <button id="web-switch" hidden>图书馆</button>
+</aside>
+<main>
+  <header><div id="path"></div><div class="tools">
+    <div id="glasses-group" hidden>
+      <button id="glasses" title="工作台 · 拖到这里添加文件" aria-label="工作台" aria-controls="capsule" aria-expanded="false" data-icon="glasses"></button>
+      <section id="capsule" aria-label="工作台文件" inert aria-hidden="true">
+        <button id="capsule-add" data-icon="plus" title="添加文件或新建 Note" aria-label="添加文件或新建 Note"></button>
+        <div id="capsule-list" role="list" aria-label="已加入工作台的文件"></div>
+        <button id="capsule-clear" data-icon="trash" title="清空工作台文件和全部拍摄照片（可撤销）" aria-label="清空工作台文件和全部拍摄照片"></button>
+      </section>
+    </div>
+    <button id="status" title="刷新或重试保存">连接中…</button>
+    <button id="toggle-sticky" title="显示或收起便签" data-icon="sticky" aria-label="显示或收起便签"></button>
+    <button id="sticky"><span data-icon="plus"></span>便签</button>
+    <button hidden id="more" title="当前文档操作" data-icon="more" aria-label="当前文档操作"></button>
+  </div></header>
+  <section id="detail"><p class="empty">正在打开书架…</p></section>
+  <footer id="drop"><span data-icon="upload"></span><button id="upload">选择文件</button><span id="destination"></span></footer>
+  <input id="files" type="file" multiple hidden>
+</main>
+<div id="sticky-layer"></div><div id="menu" hidden></div>
+<div id="clear-result" role="status" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog><form method="dialog"><h2></h2><p></p><input maxlength="255" required><select></select><div><button value="cancel" type="button">取消</button><button class="primary" value="ok">确定</button></div></form></dialog>
+</body>
+</html>

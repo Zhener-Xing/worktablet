@@ -1,0 +1,22 @@
+/* The folder tree, breadcrumbs and tools surround the live document view. */
+:host {position:fixed;inset:0;z-index:35;pointer-events:none;display:block}
+.shell {grid-template-columns:var(--shelf-width) minmax(0,1fr)}
+aside,dialog,#capsule,#menu,#toast,#path,main .tools {pointer-events:auto}
+.shell:not(.library) main header {height:var(--document-header-height);border:none;gap:0;padding:0 14px 0 13px}
+.shell:not(.library) main .tools {flex:none;margin-left:auto}
+.shell:not(.library) #path {max-width:calc(100% - var(--shelf-tools,220px) - var(--editor-tools,205px) - 17px)}
+.shell:not(.library) #path button {flex:none;max-width:140px}
+.shell:not(.library) #path button:last-child {color:#354b43;font-weight:550;cursor:grab}
+.shell:not(.library) #status {min-width:62px;max-width:134px;overflow:hidden;padding-inline:5px}
+.shell:not(.library,.folder) :is(#detail,#drop) {display:none}
+.shell.folder:not(.library) #detail {margin-top:var(--document-tabs-height);pointer-events:auto;background:white}
+.shell.folder:not(.library) #drop {pointer-events:auto;background:white}
+.shell.library main {pointer-events:auto;background:white}
+.shell.library {background:white;pointer-events:auto}
+#toast {pointer-events:none}
+@media(max-width:850px){
+  .shell:not(.library) main header {padding:0 8px}
+  .shell:not(.library) #path button {max-width:88px}
+  .shell:not(.library) #status {max-width:72px;font-size:11px}
+  .shell:not(.library) #sticky {padding-inline:6px}
+}
