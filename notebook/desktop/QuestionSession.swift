@@ -596,7 +596,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         count.font = .systemFont(ofSize:12)
         count.lineBreakMode = .byTruncatingTail
         count.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
-        more.toolTip = "导入 PDF 或查看任务"
+        more.toolTip = "更多操作"
         more.isEnabled = false
         let copy = copyButton
         updateCopyAction("复制选区")
@@ -787,7 +787,16 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle:"导入 PDF…",action:#selector(choosePDF),keyEquivalent:"").target = self
         menu.addItem(withTitle:"查看任务…",action:#selector(listTasks),keyEquivalent:"").target = self
+        menu.addItem(.separator())
+        let approval = menu.addItem(withTitle:"自动允许所有工具调用",action:#selector(toggleToolApproval),keyEquivalent:"")
+        approval.target = self
+        approval.state = AgentRunner.autoApproveTools ? .on : .off
+        approval.toolTip = "在这台 Mac 上直接执行书库读写、下载、记忆和云端识图等操作。"
         menu.popUp(positioning:nil,at:NSPoint(x:0,y:more.bounds.height),in:more)
+    }
+
+    @objc private func toggleToolApproval() {
+        AgentRunner.autoApproveTools.toggle()
     }
 
     @objc private func choosePDF() {
@@ -795,7 +804,9 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         let picker = NSOpenPanel()
         picker.allowedContentTypes = [.pdf]
         picker.prompt = "解析并保存索引"
-        picker.message = "在本机保存整本 PDF 的文字和向量。扫描页发送给云端前会单独确认。"
+        picker.message = AgentRunner.autoApproveTools
+            ? "索引保存在本机。扫描页会自动发往云端识别，可能产生费用。"
+            : "在本机保存整本 PDF 的文字和向量。扫描页发送给云端前会单独确认。"
         let visionAll = NSButton(checkboxWithTitle:"公式较多，用云端转写所有非空页（按页发送，可能产生费用）",target:nil,action:nil)
         visionAll.sizeToFit()
         picker.accessoryView = visionAll

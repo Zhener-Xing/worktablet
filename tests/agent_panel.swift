@@ -18,7 +18,10 @@ struct AgentPanelTest {
                                  styleMask:[.titled],backing:.buffered,defer:false)
             NSApp.activate(ignoringOtherApps:true)
             owner.makeKeyAndOrderFront(nil)
-            try? await Task.sleep(for:.milliseconds(200))
+            for _ in 0..<100 {
+                if owner.isKeyWindow && NSApp.isActive { break }
+                try? await Task.sleep(for:.milliseconds(30))
+            }
             questions.followPet(bottom)
             let panel = questions.agentPanel!
             let field = panel.controls.subviews.compactMap { $0 as? NSTextField }.first { $0.isEditable }!
@@ -115,6 +118,9 @@ struct AgentPanelTest {
                 try? NSBitmapImageRep(data:tiff)?.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:path))
             }
             print("PASS pet layout, Markdown, MathML, literal code, malformed TeX and inert content")
+            // This harness is a standalone test executable with its own defaults.
+            AgentRunner.autoApproveTools = false
+            defer { UserDefaults.standard.removeObject(forKey:"WorktabletAutoApproveTools") }
             for allow in [false,true] {
                 field.stringValue = "新建测试数学"
                 let timer = Timer(timeInterval:0.1,repeats:true) { _ in
@@ -136,6 +142,35 @@ struct AgentPanelTest {
                     exit(1)
                 }
             }
+            AgentRunner.autoApproveTools = true
+            let noDialogs = Timer(timeInterval:0.05,repeats:true) { _ in
+                MainActor.assumeIsolated {
+                    if let modal = NSApp.modalWindow, modal !== panel {
+                        print("Unexpected permission dialog in automatic mode")
+                        exit(26)
+                    }
+                }
+            }
+            RunLoop.main.add(noDialogs,forMode:.modalPanel)
+            defer { noDialogs.invalidate() }
+            for tool in ["create_book","move_document","library","shelve_books","update_document",
+                         "append_document","create_chapter","undo_action","get_documents","download_files",
+                         "export_document","index_documents","forget_index","scan_pdf","open_document",
+                         "navigate_page","memory"] {
+                precondition(AgentRunner.confirm(["name":tool,"args":[String:Any]()]))
+            }
+            precondition(!AgentRunner.confirm(["name":"unknown","args":[String:Any]()]))
+            precondition(!AgentRunner.confirm(["name":"create_book"]))
+            let previous = await body()
+            field.stringValue = "新建测试数学"
+            send.performClick(nil)
+            for _ in 0..<150 {
+                if send.accessibilityLabel() == "提问" { break }
+                try? await Task.sleep(for:.milliseconds(30))
+            }
+            let automatic = await body()
+            guard automatic != previous && automatic.hasSuffix("已创建测试书") else { exit(27) }
+            print("PASS desktop auto-approval for book creation and all registered permission requests")
             func waitForDOM(_ expression:String) async -> Bool {
                 for _ in 0..<120 {
                     if (try? await panel.transcript.evaluateJavaScript(expression)) as? Bool == true { return true }
@@ -201,21 +236,12 @@ struct AgentPanelTest {
             checkIcons("复制片段")
             print("PASS icon-only copy and send controls for selections, answers, feedback and interrupted output")
             guard field.isEnabled && send.accessibilityLabel() == "提问" && stopped.contains("已中断") && stopped.contains("停止前的内容") && !stopped.contains("迟到的内容") else { exit(2) }
-            guard controls.contains(where:{ ($0 as? NSButton)?.toolTip=="导入 PDF 或查看任务" }) else { exit(3) }
-            let timer = Timer(timeInterval:0.1,repeats:true) { _ in
-                MainActor.assumeIsolated {
-                    if let modal = NSApp.modalWindow, modal !== panel {
-                        NSApp.stopModal(withCode:.alertSecondButtonReturn)
-                    }
-                }
-            }
-            RunLoop.main.add(timer,forMode:.modalPanel)
+            guard controls.contains(where:{ ($0 as? NSButton)?.toolTip=="更多操作" }) else { exit(3) }
             panel.runQuestion("导入测试文件",localPDF:CommandLine.arguments[1])
             for _ in 0..<500 {
                 if send.accessibilityLabel() == "提问" { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
-            timer.invalidate()
             guard await body().contains("4 页，已建立本机索引") else { print(await body()); exit(4) }
             field.stringValue = "回读扫描页"
             send.performClick(nil)

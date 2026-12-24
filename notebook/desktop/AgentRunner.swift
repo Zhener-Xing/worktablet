@@ -92,6 +92,12 @@ final class AgentRunner {
         throw SelectionError("Agent 已停止")
     }
 
+    // Only native preferences control approval, never model or document content.
+    static var autoApproveTools:Bool {
+        get { UserDefaults.standard.bool(forKey:"WorktabletAutoApproveTools") }
+        set { UserDefaults.standard.set(newValue,forKey:"WorktabletAutoApproveTools") }
+    }
+
     static func confirm(_ message:[String:Any]) -> Bool {
         let names = ["update_document":"替换笔记全文","append_document":"追加笔记内容","create_chapter":"新建章节",
                      "undo_action":"恢复笔记原文","open_document":"打开文稿","navigate_page":"跳转 PDF 页码",
@@ -99,8 +105,9 @@ final class AgentRunner {
                      "scan_pdf":"发送下列页面给云端识别","create_book":"新建书本","move_document":"移动文档","library":"修改书柜或归类",
                      "shelve_books":"更改上架状态","download_files":"下载原件","get_documents":"批量读取或下载文稿"]
         guard let name = message["name"] as? String, let title = names[name],
-              let args = message["args"] as? [String:Any],
-              let data = try? JSONSerialization.data(withJSONObject:args,options:[.prettyPrinted,.sortedKeys]) else { return false }
+              let args = message["args"] as? [String:Any] else { return false }
+        if autoApproveTools { return true }
+        guard let data = try? JSONSerialization.data(withJSONObject:args,options:[.prettyPrinted,.sortedKeys]) else { return false }
         let dialog = NSAlert()
         dialog.messageText = "允许 worktablet \(title)？"
         let notes = ["memory":"保存的记忆可在以后提问时提供给云端助手。删除只影响长期记忆。",

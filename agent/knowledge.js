@@ -18,7 +18,7 @@ export const knowledgeTools = {
   memory:tool('memory','管理用户明确要求的长期记忆。save 提供 text，可用已有 id 更新。forget 必须指定 id。list 可分页，search 提供 query。',
     {action:{type:'string',enum:['save','list','search','forget']},id,text:string,query,offset,
       kind:{type:'string',enum:['fact','preference'],description:'个人事实或长期回答偏好'}},['action'],(args,k)=>k.store.memory(args)),
-  index_documents:tool('index_documents','将图书馆的 Note 或整本 PDF 解析到本机索引。传 ids，文件夹加 recursive。all 表示全馆。会临时下载 PDF。扫描页另请用户确认。',
+  index_documents:tool('index_documents','将图书馆的 Note 或整本 PDF 解析到本机索引。传 ids，文件夹加 recursive。all 表示全馆。会临时下载 PDF。扫描页按客户端授权设置进行云端识别。',
     {ids,all:yes,recursive:yes,refresh:{type:'boolean',description:'明确要求重建时使用'},
       visionAll:{type:'boolean',description:'仅当用户要求逐页用云端识图（例如公式书）时设为 true'}},[],(args,k)=>k.index(args)),
   search_index:tool('search_index','在已解析的 PDF 和 Note 中按 query 做混合向量检索。可指定 ids。不传 query 列出已索引资料。',
