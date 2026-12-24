@@ -24,6 +24,7 @@ PDF 在本机渲染；Word 的 `.docx`、PPT 的 `.pptx` 提供内容预览，�
 - `assets/js/editor.js`：笔记、胶囊、标签页、文件预览和独立窗口功能。
 - `assets/vendor/fflate.js`：Word / PPT 文件解压组件，保留原许可声明。
 - `assets/vendor/pdf-loader.js`：PDF 预览组件，含 PDF.js 主程序、worker 和原许可声明。
+- `assets/vendor/pdf-cmaps.js` 随工作台打包，供 PDF.js 离线读取预定义的字符映射表，支持简繁中文显示和取词。升级 PDF.js 时，用对应版本的 `pdfjs-dist` 压缩包运行 `python3 scripts/bundle_pdf_cmaps.py <压缩包路径>`，然后在仓库根目录执行 `bash tests/pdf_chinese.sh` 验证。
 
 本地开发预览：在本文件夹运行 `python3 -m http.server 2333`，然后打开 `http://127.0.0.1:2333/`。部署网页时只需发布 `index.html` 与 `assets/`，不要发布项目根目录或本机接收目录。
 

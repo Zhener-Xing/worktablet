@@ -17,3 +17,7 @@ The desktop workbench bundles KaTeX 0.19.1 for local LaTeX rendering under its [
 # markdown-it
 
 The desktop workbench bundles [markdown-it](https://github.com/markdown-it/markdown-it) 15.2.0 for Markdown rendering under its [MIT license](notebook/desktop/vendor/markdown-it-LICENSE.txt).
+
+# Adobe CMaps
+
+The workbench includes Adobe CMaps from pdfjs-dist 6.5.438. The [bundled character maps](notebook/assets/vendor/pdf-cmaps.js) include the Adobe copyright notice and redistribution terms.

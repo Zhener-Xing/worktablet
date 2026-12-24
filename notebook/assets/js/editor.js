@@ -301,9 +301,21 @@
     }catch(error){body.innerHTML=unavailablePreview(file,error.message||'文件暂时无法解析，可以下载原文件打开。');}
     body.setAttribute('aria-busy','false');
   }
+  // The desktop editor uses a synthetic base URL. Serve predefined CMaps
+  // from the bundle, without fetching paths supplied by a PDF. Worker
+  // transfers can detach byte buffers, so each request gets a fresh array.
+  class LocalPdfData {
+    async fetch({kind,filename}){
+      if(kind!=='cMapUrl'||!Object.hasOwn(worktabletPdfMaps,filename))throw new Error('PDF resource unavailable');
+      return Uint8Array.from(atob(worktabletPdfMaps[filename]),c=>c.charCodeAt(0));
+    }
+  }
   async function renderPdfFile(file,body,page){
     const library=await window.loadLocalPdf();if(!page.isConnected)return;
-    const task=library.getDocument({data:new Uint8Array(await file.blob.arrayBuffer()),isEvalSupported:false,useSystemFonts:true,verbosity:0});page.pdfTask=task;
+    const task=library.getDocument({
+      data:new Uint8Array(await file.blob.arrayBuffer()),isEvalSupported:false,useSystemFonts:true,verbosity:0,
+      BinaryDataFactory:LocalPdfData,useWorkerFetch:false,cMapPacked:true
+    });page.pdfTask=task;
     const pdf=await task.promise;if(!page.isConnected)return;
     const firstPage=await pdf.getPage(1),firstSize=firstPage.getViewport({scale:1}),stack=document.createElement('div');stack.className='pdf-stack';body.replaceChildren(stack);
     const sheets=[],states=new Map();let disposed=false,qualityTimer=null;
