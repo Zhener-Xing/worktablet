@@ -53,6 +53,7 @@ def install(domain, path, config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--app',type=Path,help='Installed worktablet.app with bundled runtimes')
     parser.add_argument('action', choices=['install', 'remove', 'status'])
     args = parser.parse_args()
     domain = f'gui/{os.getuid()}'
@@ -66,13 +67,25 @@ def main():
         subprocess.run(['launchctl', 'bootout', service], capture_output=True)
         path.unlink(missing_ok=True)
         return
-    node = shutil.which('node')
-    if not node or not (ROOT / '.venv/bin/python').exists():
-        parser.error('Node and the project Python environment must be installed first.')
     logs = Path.home() / 'Library/Logs/worktablet'
+    if args.app:
+        contents = args.app.resolve(strict=True) / 'Contents'
+        root = contents / 'Resources/receiver'
+        node = contents / 'MacOS/node'
+        if not all(f.is_file() for f in [node, root/'python/bin/python', root/'src/worktablet/receive_ble.ts']):
+            parser.error('Missing bundled receiver or runtimes.')
+        config = definition(root, str(node), logs)
+        config['WorkingDirectory'] = str(Path.home()/'Library/Application Support/worktablet')
+        Path(config['WorkingDirectory']).mkdir(mode=0o700,parents=True,exist_ok=True)
+        config['EnvironmentVariables'] = {'PATH':'/usr/bin:/bin:/usr/sbin:/sbin'}
+    else:
+        node = shutil.which('node')
+        if not node or not (ROOT / '.venv/bin/python').exists():
+            parser.error('Node and the project Python environment must be installed first.')
+        config = definition(ROOT,node,logs)
     logs.mkdir(parents=True, exist_ok=True)
     agents.mkdir(parents=True, exist_ok=True)
-    install(domain, path, definition(ROOT, node, logs))
+    install(domain, path, config)
     print('worktablet receiver installed for the current user.')
 
 

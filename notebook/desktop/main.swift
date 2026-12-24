@@ -80,8 +80,9 @@ final class WorkbenchApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKU
         #if ZHIXU_QA
         let photoRoot = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ZHIXU_QA_INBOX"] ?? NSTemporaryDirectory() + "zhixu-qa")
         #else
-        // The app lives beside the receiver's received/ directory in the project root.
-        let photoRoot = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("received", isDirectory:true)
+        let photoRoot = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/worktablet/received",isDirectory:true)
+        try? FileManager.default.createDirectory(at:photoRoot,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
         #endif
         photos = PhotoShelf(root: photoRoot, size: content.bounds.size)
         photos.onOpen = { [weak self] panel in self?.questions.register(panel) }
@@ -504,10 +505,10 @@ final class WorkbenchApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKU
         let edit = addMenu("编辑")
         for (title, action, key) in [("撤销", "undo:", "z"), ("重做", "redo:", "Z"), ("剪切", "cut:", "x"), ("复制", "copy:", "c"), ("粘贴", "paste:", "v"), ("全选", "selectAll:", "a")] { edit.addItem(withTitle: title, action: NSSelectorFromString(action), keyEquivalent: key) }
         edit.addItem(.separator())
-        item(edit, "圈画取词一次（⌥ 拖动，图片交给豆包识别）", #selector(armTextGesture))
+        item(edit, "圈画取词一次（⌥ 拖动，图片交给云端识别）", #selector(armTextGesture))
         let view = addMenu("显示"); item(view, "书架", #selector(showShelf), "1"); item(view, "图书馆", #selector(showLibrary), "3"); item(view, "重新载入", #selector(reload), "r"); view.addItem(.separator()); item(view, "放大文件", #selector(zoomIn), "+"); item(view, "缩小文件", #selector(zoomOut), "-"); item(view, "适应窗口宽度", #selector(zoomFit), "0")
         view.addItem(.separator())
-        item(view, "向 DeepSeek 提问…", #selector(askAgent), "J")
+        item(view, "打开对话…", #selector(askAgent), "J")
         item(view, "显示桌宠", #selector(togglePet))
         view.items.last?.state = UserDefaults.standard.bool(forKey: "hideDesktopPet") ? .off : .on
         let windows = addMenu("窗口"); windows.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"); NSApp.windowsMenu = windows

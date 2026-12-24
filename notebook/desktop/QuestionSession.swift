@@ -188,7 +188,7 @@ final class QuestionSession {
                 self?.onPhotoLookup?(String(result.text.prefix(8192)),false)
             } catch {
                 guard !Task.isCancelled, window.isVisible, self?.lookupID == id else { return }
-                self?.onPhotoLookup?((error as? SelectionError)?.message ?? "豆包识别失败，请重试",true)
+                self?.onPhotoLookup?((error as? SelectionError)?.message ?? "云端识别失败，请重试",true)
             }
         }
     }
@@ -429,7 +429,7 @@ final class QuestionSession {
                     stroke?.hits.append((image.order,mark))
                 }
             } catch {
-                stroke?.error = (error as? SelectionError)?.message ?? "无法连接豆包，请检查网络后重试"
+                stroke?.error = (error as? SelectionError)?.message ?? "无法连接云端，请检查网络后重试"
             }
             if let stroke { self?.complete(stroke) }
         })
@@ -540,9 +540,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     private var compactLayout = [NSLayoutConstraint]()
     private(set) var isCompact = false
     private lazy var ask = NSButton(title:"提问",target:self,action:#selector(sendQuestion))
-    private lazy var pdf = NSButton(title:"导入 PDF",target:self,action:#selector(choosePDF))
-    private let mode = NSPopUpButton(frame:.zero,pullsDown:false)
-    private lazy var taskList = NSButton(title:"任务",target:self,action:#selector(listTasks))
+    private lazy var more = NSButton(image:NSImage(systemSymbolName:"plus.circle",accessibilityDescription:"更多操作")!,
+                                     target:self,action:#selector(showMenu))
     private var longRunning = false
     private var currentDocument: String?
     private var agent:AgentRunner?
@@ -551,8 +550,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     let controls = NSView()
     private let bubble = PetBubble()
     private var petHead: CGPoint?
-    private var preferredSize = CGSize(width:500,height:410)
-    private let count = NSTextField(labelWithString:"豆包正在识别选区…")
+    private var preferredSize = CGSize(width:410,height:330)
+    private let count = NSTextField(labelWithString:"云端正在识别选区…")
     private lazy var copyButton = NSButton(title:"复制选区",target:self,action:#selector(copyAll))
     private(set) var isWaiting = true
     override var canBecomeKey: Bool { true }
@@ -563,13 +562,13 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         super.init(contentRect:NSRect(origin:.zero,size:preferredSize),
                    styleMask:[.borderless,.resizable,.nonactivatingPanel], backing:.buffered, defer:false)
         isReleasedWhenClosed = false
-        title = "worktablet · DeepSeek"
+        title = "worktablet"
         isFloatingPanel = true
         level = .floating
         hidesOnDeactivate = true
         collectionBehavior = [.fullScreenAuxiliary,.ignoresCycle]
         delegate = self
-        minSize = NSSize(width:450,height:270)
+        minSize = NSSize(width:320,height:195)
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
@@ -596,22 +595,27 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         count.font = .systemFont(ofSize:12)
         count.lineBreakMode = .byTruncatingTail
         count.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
-        pdf.toolTip = "整本解析并保存本机索引。扫描页交给豆包前会询问你。"
-        pdf.isEnabled = false
-        mode.addItems(withTitles:["普通提问","长任务","复习笔记","文献综述","公式整理","书库整理"])
-        mode.toolTip = "长任务和技能会保存任务、选区与步骤结果到本机，可通过「任务」恢复。"
-        mode.controlSize = .small
-        taskList.controlSize = .small
+        more.toolTip = "导入 PDF 或查看任务"
+        more.isEnabled = false
         let copy = copyButton
-        copy.bezelStyle = .rounded
-        copy.isEnabled = !plainText.isEmpty
-        question.placeholderString = "向 DeepSeek 提问，或让它查找图书馆"
+        copy.image = NSImage(systemSymbolName:"doc.on.doc",accessibilityDescription:"复制")
+        copy.isEnabled = false
+        copy.toolTip = "复制选区或最近的回答"
+        for button in [copy,more,ask] {
+            button.isBordered = false
+            button.imagePosition = .imageOnly
+            button.contentTintColor = .secondaryLabelColor
+        }
+        ask.contentTintColor = .systemTeal
+        ask.imageScaling = .scaleProportionallyUpOrDown
+        question.font = .systemFont(ofSize:14)
+        question.placeholderString = "输入问题，回车发送"
         question.target = self
         question.action = #selector(submitInput)
-        question.setAccessibilityLabel("向 DeepSeek 提问")
+        question.setAccessibilityLabel("输入问题")
         ask.isEnabled = false
         question.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
-        expandedViews = [transcript,heading,dismiss,count,copy,pdf,mode,taskList]
+        expandedViews = [transcript,heading,dismiss,count,copy,more]
         for item in expandedViews + [question,ask,fold] {
             item.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(item)
@@ -636,24 +640,22 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
             transcript.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:2),
             transcript.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-2),
             transcript.bottomAnchor.constraint(equalTo:question.topAnchor,constant:-12),
-            pdf.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:14),
-            pdf.centerYAnchor.constraint(equalTo:question.centerYAnchor),
-            question.leadingAnchor.constraint(equalTo:pdf.trailingAnchor,constant:6),
+            more.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:12),
+            more.centerYAnchor.constraint(equalTo:question.centerYAnchor),
+            question.leadingAnchor.constraint(equalTo:more.trailingAnchor,constant:8),
             question.trailingAnchor.constraint(equalTo:ask.leadingAnchor,constant:-8),
-            question.bottomAnchor.constraint(equalTo:copy.topAnchor,constant:-8),
+            question.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-15),
             ask.centerYAnchor.constraint(equalTo:question.centerYAnchor),
-            ask.trailingAnchor.constraint(equalTo:copy.trailingAnchor),
+            ask.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-12),
+            count.leadingAnchor.constraint(equalTo:heading.trailingAnchor,constant:10),
             count.trailingAnchor.constraint(lessThanOrEqualTo:copy.leadingAnchor,constant:-6),
-            mode.leadingAnchor.constraint(equalTo:pdf.leadingAnchor),
-            mode.centerYAnchor.constraint(equalTo:copy.centerYAnchor),
-            taskList.leadingAnchor.constraint(equalTo:mode.trailingAnchor,constant:4),
-            taskList.centerYAnchor.constraint(equalTo:copy.centerYAnchor),
-            count.leadingAnchor.constraint(equalTo:taskList.trailingAnchor,constant:8),
-            count.centerYAnchor.constraint(equalTo:copy.centerYAnchor),
-            copy.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-12),
-            copy.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-10)
+            count.centerYAnchor.constraint(equalTo:heading.centerYAnchor),
+            copy.trailingAnchor.constraint(equalTo:fold.leadingAnchor,constant:-8),
+            copy.centerYAnchor.constraint(equalTo:heading.centerYAnchor)
         ]
         NSLayoutConstraint.activate(expandedLayout + [
+            ask.widthAnchor.constraint(equalToConstant:25),
+            ask.heightAnchor.constraint(equalToConstant:25),
             fold.widthAnchor.constraint(equalToConstant:22),
             fold.heightAnchor.constraint(equalToConstant:22)
         ])
@@ -670,10 +672,10 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         isCompact = compact
         expandedViews.forEach { $0.isHidden = compact }
         if compact { styleMask.remove(.resizable) } else { styleMask.insert(.resizable) }
-        minSize = compact ? .zero : NSSize(width:450,height:270)
-        question.isBezeled = !compact
-        question.drawsBackground = !compact
-        question.focusRingType = compact ? .none : .default
+        minSize = compact ? .zero : NSSize(width:320,height:195)
+        question.isBezeled = false
+        question.drawsBackground = false
+        question.focusRingType = .none
         bubble.fillColor = compact ? .textBackgroundColor : .windowBackgroundColor
         updateFold()
         updateInput()
@@ -689,13 +691,19 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     }
 
     private func updateInput() {
-        if agent != nil {
-            question.placeholderString = "回答中，可以先写下一问"
-            return
-        }
-        question.placeholderString = isCompact ? "输入问题，回车发送" : "向 DeepSeek 提问，或让它查找图书馆"
-        ask.title = isWaiting ? "识别中" : isCompact && !selections.isEmpty ? "提问 · \(selections.count) 段" : "提问"
+        question.isBezeled = false
+        question.drawsBackground = false
+        question.focusRingType = .none
+        question.placeholderString = agent != nil ? "可以先写下一问" :
+            (selections.isEmpty ? "输入问题，回车发送" : "已选 \(selections.count) 段，输入问题")
+        let busy = agent != nil
+        let symbol = busy ? (longRunning ? "pause.circle.fill" : "stop.circle.fill") : "arrow.up.circle.fill"
+        ask.title = busy ? (longRunning ? "暂停" : "停止") : "提问"
+        ask.image = NSImage(systemSymbolName:symbol,accessibilityDescription:ask.title)
+        ask.toolTip = ask.title
         ask.isEnabled = !isWaiting
+        more.isEnabled = !busy && !isWaiting
+        copyButton.isHidden = isCompact || !copyButton.isEnabled || isWaiting
     }
 
     func followPet(_ head:CGPoint?) {
@@ -733,7 +741,6 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         isWaiting = true
         selections.removeAll()
         updateInput()
-        pdf.isEnabled = false
         copyButton.isEnabled = false
         count.stringValue = "正在准备选区…"
     }
@@ -742,14 +749,12 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         isWaiting = false
         selections = marks.map { ["source":$0.source,"text":$0.text] }
         updateInput()
-        pdf.isEnabled = agent == nil
         plainText = marks.map(\.text).joined(separator:"\n\n")
         copyButton.title = "复制选区"
         copyButton.isEnabled = !plainText.isEmpty
-        transcript.showHint(marks.isEmpty
-            ? "可以导入 PDF 逐页解析，或让我查找图书馆里的书。\n\n试试「记住我喜欢先看例题」，确认后下次提问也会参考这条偏好。记忆和资料存放在本机，相关内容会在提问时提供给 DeepSeek。"
-            : "已附上圈选内容。输入问题后，选区文字和来源会一并发送给 DeepSeek。")
-        let status = marks.isEmpty ? "新问题" : "已选 \(marks.count) 段"
+        transcript.showHint(marks.isEmpty ? "" : "已附上圈选内容")
+        let status = marks.isEmpty ? "" : "已选 \(marks.count) 段"
+        updateInput()
         count.stringValue = error ?? (timeout ? "部分内容识别超时，请重试" :
             (missing == 0 ? status : "\(status) · \(missing) 笔未识别"))
         count.toolTip = count.stringValue
@@ -772,11 +777,16 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         agent?.stop()
         agent = nil
         longRunning = false
-        mode.isEnabled = true
-        taskList.isEnabled = true
         task = nil
         updateInput()
-        pdf.isEnabled = !isWaiting
+    }
+
+    @objc private func showMenu() {
+        guard agent == nil, !isWaiting else { return }
+        let menu = NSMenu()
+        menu.addItem(withTitle:"导入 PDF…",action:#selector(choosePDF),keyEquivalent:"").target = self
+        menu.addItem(withTitle:"查看任务…",action:#selector(listTasks),keyEquivalent:"").target = self
+        menu.popUp(positioning:nil,at:NSPoint(x:0,y:more.bounds.height),in:more)
     }
 
     @objc private func choosePDF() {
@@ -784,8 +794,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         let picker = NSOpenPanel()
         picker.allowedContentTypes = [.pdf]
         picker.prompt = "解析并保存索引"
-        picker.message = "在本机保存整本 PDF 的文字和向量。扫描页发送给豆包前会单独确认。"
-        let visionAll = NSButton(checkboxWithTitle:"公式较多，用豆包转写所有非空页（按页发送，可能产生费用）",target:nil,action:nil)
+        picker.message = "在本机保存整本 PDF 的文字和向量。扫描页发送给云端前会单独确认。"
+        let visionAll = NSButton(checkboxWithTitle:"公式较多，用云端转写所有非空页（按页发送，可能产生费用）",target:nil,action:nil)
         visionAll.sizeToFit()
         picker.accessoryView = visionAll
         picker.isAccessoryViewDisclosed = true
@@ -796,10 +806,10 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     @objc private func listTasks() {
         guard !isWaiting, agent == nil else { return }
         let runner = AgentRunner()
-        taskList.isEnabled = false
+        more.isEnabled = false
         Task { [weak self] in
             guard let self else { return }
-            defer { if self.agent == nil { self.taskList.isEnabled = true } }
+            defer { if self.agent == nil { self.more.isEnabled = true } }
             do {
                 _ = try await runner.run(["taskCommand":"list"],confirm:{ _ in false })
                 guard self.isVisible, self.agent == nil else { return }
@@ -824,7 +834,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
                     if !["done","cancelled"].contains(state) { add("取消任务","cancel") }
                     if state != "running" { add("删除本机记录","remove") }
                 }
-                menu.popUp(positioning:nil,at:NSPoint(x:0,y:self.taskList.bounds.height),in:self.taskList)
+                menu.popUp(positioning:nil,at:NSPoint(x:0,y:self.more.bounds.height),in:self.more)
             } catch { self.count.stringValue = "无法读取任务" }
         }
     }
@@ -873,16 +883,18 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         let runner = AgentRunner()
         runner.workspace = workspace
         agent = runner
-        updateInput()
         if isKeyWindow && question.currentEditor() == nil { makeFirstResponder(question) }
         transcript.append(role:"question",source:prompt)
         runner.onDelta = { [weak self,weak runner] text in
             guard let self, self.agent === runner else { return }
             self.transcript.receive(text)
             self.copyButton.isEnabled = text == nil && !self.isWaiting && !self.plainText.isEmpty
+            self.copyButton.isHidden = self.isCompact || !self.copyButton.isEnabled
         }
         runner.onTask = { [weak self,weak runner] info in
             guard let self,self.agent === runner else { return }
+            self.longRunning = true
+            self.updateInput()
             self.transcript.plan(info)
         }
         runner.onProgress = { [weak self,weak runner] status in
@@ -890,20 +902,12 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
             self.count.stringValue = status
             self.count.toolTip = status
         }
-        let startPlan = localPDF == nil && control == nil && mode.indexOfSelectedItem > 0
-        longRunning = startPlan || control?["taskCommand"] == "resume"
-        ask.title = longRunning ? "暂停" : "停止"
-        mode.isEnabled = false
-        taskList.isEnabled = false
-        pdf.isEnabled = false
-        count.stringValue = localPDF == nil ? "DeepSeek 正在处理…" : "正在读取 PDF…"
+        longRunning = control?["taskCommand"] == "resume"
+        updateInput()
+        count.stringValue = localPDF == nil ? "思考中…" : "正在读取 PDF…"
         var input:[String:Any] = ["prompt":prompt,"selections":selections,"history":Array(history.suffix(6))]
         if let currentDocument { input["currentDocument"] = currentDocument }
         if let localPDF { input = ["localPDF":localPDF,"visionAll":visionAll] }
-        if startPlan {
-            input["taskCommand"] = "start"
-            input["skill"] = ["auto","auto","study-notes","literature-review","formula-extract","library-organize"][mode.indexOfSelectedItem]
-        }
         if let control { input = control }
         task = Task { [weak self] in
             do {
@@ -915,21 +919,20 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
                 self.plainText = answer
                 self.copyButton.title = "复制回答"
                 self.copyButton.isEnabled = true
-                self.count.stringValue = self.currentDocument?.components(separatedBy:" · 索引 ID ").first ?? "DeepSeek · 可继续追问"
+                self.count.stringValue = self.currentDocument?.components(separatedBy:" · 索引 ID ").first ?? ""
                 self.count.toolTip = self.currentDocument ?? self.count.stringValue
                 if let info = runner.taskInfo {
                     let state = info["state"] as? String ?? ""
                     let labels = ["done":"任务已完成","paused":"已暂停","review":"待核对","failed":"未完成","cancelled":"已取消"]
-                    self.count.stringValue = (labels[state] ?? "任务")+" · 详情见任务菜单"
+                    self.count.stringValue = (labels[state] ?? "任务")+""
                     self.count.toolTip = info["id"] as? String
                 }
-                if startPlan { self.mode.selectItem(at:0) }
                 self.stopAgent()
                 if self.isKeyWindow && self.question.currentEditor() == nil { self.makeFirstResponder(self.question) }
             } catch {
                 guard let self, self.agent === runner else { return }
                 self.stopAgent()
-                self.count.stringValue = (error as? SelectionError)?.message ?? "无法运行 worktablet Agent"
+                self.count.stringValue = (error as? SelectionError)?.message ?? "暂时无法回答，请重试"
                 self.count.toolTip = self.count.stringValue
             }
         }
@@ -937,7 +940,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     @objc private func copyAll(_ sender: NSButton) {
         clipboard.clearContents()
         clipboard.setString(plainText,forType:.string)
-        sender.title = "已复制"
+        sender.toolTip = "已复制"
     }
     override func performClose(_ sender:Any?) { close() }
     override func cancelOperation(_ sender: Any?) {

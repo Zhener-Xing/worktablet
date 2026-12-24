@@ -41,9 +41,13 @@ async function desktop() {
       onDelta:text=>send(text === null ? {type:'reset'} : {type:'delta',text}),
       progress:text=>send({type:'progress',text})
     };
-    const result = input.taskCommand ?
+    let result = input.taskCommand ?
       await runTask(input,{...opts,command:input.taskCommand,taskId:input.taskId,skill:input.skill}) :
-      await runAgent(input,opts);
+      await runAgent(input,{...opts,autoPlan:true});
+    if (result.startSkill) {
+      cancel.signal.throwIfAborted();
+      result=await runTask(input,{...opts,command:'start',skill:result.startSkill});
+    }
     send({type:'done',...result});
   } finally { io.close(); }
 }

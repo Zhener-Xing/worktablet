@@ -37,7 +37,7 @@ function message(role,source,streaming = false) {
   }
   row.className = role === 'question' ? role : 'answer';
   row.classList.toggle('streaming',streaming);
-  const label = role === 'question' ? '我' : role === 'interrupted' ? 'DeepSeek · 已中断' : 'DeepSeek';
+  const label = role === 'interrupted' ? '已中断' : '';
   if (row.firstChild.textContent !== label) row.firstChild.textContent = label;
   const body = row.lastChild;
   try {

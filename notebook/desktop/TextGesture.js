@@ -22,7 +22,7 @@
   toggle.type = 'button';
   toggle.id = 'qa-toggle';
   toggle.className = floating ? 'detached-window-tool' : 'document-action floating-action';
-  toggle.title = '开始问答，结束时交给豆包识别';
+  toggle.title = '开始问答，结束时交给云端识别';
   toggle.setAttribute('aria-label','问答');
   toggle.setAttribute('aria-pressed','false');
   toggle.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -57,7 +57,7 @@
     clear();
     session = value;
     toggle.setAttribute('aria-pressed',String(!!value && !boxing));
-    toggle.title = value && !boxing ? '结束问答，发送选区给豆包识别' : '开始问答，结束时交给豆包识别';
+    toggle.title = value && !boxing ? '结束问答，发送选区给云端识别' : '开始问答，结束时交给云端识别';
     boxToggle.setAttribute('aria-pressed',String(!!value && boxing));
     boxToggle.title = value && boxing ? '退出框选' : '框选复制，可拖入 Note。⇧ 强制截图，⌥ 识别文字';
     arm(false);

@@ -20,7 +20,7 @@ export const knowledgeTools = {
       kind:{type:'string',enum:['fact','preference'],description:'个人事实或长期回答偏好'}},['action'],(args,k)=>k.store.memory(args)),
   index_documents:tool('index_documents','将图书馆的 Note 或整本 PDF 解析到本机索引。传 ids，文件夹加 recursive。all 表示全馆。会临时下载 PDF。扫描页另请用户确认。',
     {ids,all:yes,recursive:yes,refresh:{type:'boolean',description:'明确要求重建时使用'},
-      visionAll:{type:'boolean',description:'仅当用户要求逐页用豆包识图（例如公式书）时设为 true'}},[],(args,k)=>k.index(args)),
+      visionAll:{type:'boolean',description:'仅当用户要求逐页用云端识图（例如公式书）时设为 true'}},[],(args,k)=>k.index(args)),
   search_index:tool('search_index','在已解析的 PDF 和 Note 中按 query 做混合向量检索。可指定 ids。不传 query 列出已索引资料。',
     {query,ids,offset},[],(args,k)=>k.store.search(args)),
   read_index:tool('read_index','按索引 ID 和从 1 开始的 PDF 页码读取原文。长页用 nextOffset 继续。Note 只有第 1 页。',
@@ -99,7 +99,7 @@ export class Knowledge {
     const warnings=[];
     if (scans.length) {
       const action = {name:'scan_pdf',permissions:['vision'],args:{
-        name,id,count:scans.length,pages:scans.map(p=>p.page),provider:'豆包 · 逐页发送图片，可能产生费用'
+        name,id,count:scans.length,pages:scans.map(p=>p.page),provider:'云端 · 逐页发送图片，可能产生费用'
       }};
       this.signal.throwIfAborted();
       if (await this.approve(action,this.signal)===true) {
@@ -111,7 +111,7 @@ export class Knowledge {
             warnings.push('已保留完成的页面，请再次导入以继续识别');
             break;
           }
-          this.progress?.('豆包识别第 '+p.page+' / '+pages.length+' 页');
+          this.progress?.('云端识别第 '+p.page+' / '+pages.length+' 页');
           try {
             const image = await this.engine.render(file,p.page,this.signal);
             const text = await this.vision(image,this.signal);
@@ -121,11 +121,11 @@ export class Knowledge {
             failed = 0;
           } catch (e) {
             this.signal.throwIfAborted();
-            warnings.push('第 '+p.page+' 页识别失败'+(e.message.startsWith('豆包') ? '，'+e.message : ''));
+            warnings.push('第 '+p.page+' 页识别失败'+(e.message.startsWith('云端') ? '，'+e.message : ''));
             if (++failed>=3) { warnings.push('连续失败，已暂停后续识别'); break; }
           }
         }
-      } else warnings.push('未授权豆包识图，保留可提取的文字层');
+      } else warnings.push('未授权云端识图，保留可提取的文字层');
     }
     const result = await this.store.replace(meta,pages);
     return {...result,warnings};

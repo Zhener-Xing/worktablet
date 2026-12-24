@@ -22,7 +22,7 @@ export function bindMacWifiSocket(server: Server, python: string): string | null
     if (typeof fd !== 'number' || !Number.isInteger(fd) || fd < 3) return null;
     const helper = fileURLToPath(new URL('../../scripts/bind_wifi_socket.py', import.meta.url));
     try {
-        const child = spawnSync(python, ['-I', '-S', helper], {
+        const child = spawnSync(python, ['-I', '-S', '-B', helper], {
             stdio: ['ignore', 'pipe', 'ignore', fd], encoding: 'utf8', timeout: 4500,
         });
         const name = child.stdout?.trim();

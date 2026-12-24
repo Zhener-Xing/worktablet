@@ -368,7 +368,7 @@ final class PhotoCard: NSView {
             armed = false
             question.contentTintColor = questioning ? NSColor(srgbRed:0.03,green:0.62,blue:0.45,alpha:1) : .secondaryLabelColor
             question.layer?.backgroundColor = questioning ? NSColor(srgbRed:0.89,green:0.97,blue:0.93,alpha:1).cgColor : nil
-            question.toolTip = questioning ? "结束问答，发送选区给豆包识别" : "开始问答，结束时交给豆包识别"
+            question.toolTip = questioning ? "结束问答，发送选区给云端识别" : "开始问答，结束时交给云端识别"
             question.setAccessibilityLabel(question.toolTip!)
         }
     }
@@ -392,7 +392,7 @@ final class PhotoCard: NSView {
         layer?.masksToBounds = true
         for (button,symbol,label,action) in [
             (boxButton,"rectangle.dashed","框选",#selector(toggleBox)),
-            (question,"questionmark.bubble","开始问答，结束时交给豆包识别",#selector(toggleQuestion)),
+            (question,"questionmark.bubble","开始问答，结束时交给云端识别",#selector(toggleQuestion)),
             (smaller,"minus","缩小照片",#selector(zoomOut)), (larger,"plus","放大照片",#selector(zoomIn)),
             (closeButton,"xmark","关闭这张照片",#selector(closePhoto)),
             (expand,"arrow.up.left.and.arrow.down.right","放大或还原窗口",#selector(toggleSize))] {

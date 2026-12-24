@@ -23,6 +23,8 @@ cp "$PROJECT_DIR"/daily/public/* "$TASK_APP/Contents/Resources/daily/"
 mkdir -p "$TASK_APP/Contents/Resources/pet"
 cp "$TASK_DIR/pet/idle.png" "$TASK_DIR/pet/drag.png" "$TASK_APP/Contents/Resources/pet/"
 cp -R "$TASK_DIR/vendor" "$TASK_DIR/NoteDrop.js" "$TASK_DIR/Markdown.js" "$TASK_DIR/AgentChat.js" "$TASK_DIR/AgentChat.html" "$TASK_DIR/TextGesture.js" "$TASK_APP/Contents/Resources/"
+python3 "$PROJECT_DIR/scripts/build_wifi_import.py"
+python3 "$TASK_DIR/package_runtime.py" "$TASK_APP"
 TASK_APP_PATH="$TASK_APP" python3 - <<'PY'
 import os,plistlib,re
 from pathlib import Path
@@ -31,6 +33,8 @@ config=Path.home()/'Library/Application Support/ZhixuLibrary/server.host'
 host=config.read_text().strip() if config.exists() else '127.0.0.1'
 if not re.fullmatch(r'[A-Za-z0-9.-]+',host): raise ValueError('Invalid server.host')
 info={'CFBundleIconFile':'worktablet.icns','CFBundleName':'worktablet','CFBundleDisplayName':'worktablet','CFBundleIdentifier':os.environ.get('ZHIXU_BUNDLE_ID','local.zhixu.workbench'),'CFBundleVersion':'1','CFBundleShortVersionString':'1.0','CFBundleExecutable':'worktablet','CFBundlePackageType':'APPL','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'NSAppTransportSecurity':{'NSAllowsArbitraryLoadsInWebContent':True,'NSExceptionDomains':{host:{'NSExceptionAllowsInsecureHTTPLoads':True}}},'WorkspaceURL':os.environ.get('ZHIXU_WORKSPACE_URL',f'http://{host}:2333/')}
+info['NSBluetoothAlwaysUsageDescription']='与已配对的眼镜连接，接收照片和语音。'
+info['NSLocalNetworkUsageDescription']='通过本地 Wi-Fi 接收眼镜发送的照片和录音。'
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
 PY
 codesign --force --sign - "$TASK_APP"

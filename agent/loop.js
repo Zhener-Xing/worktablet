@@ -7,10 +7,17 @@ import { defaultDirectory } from './store.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+const taskTool = {type:'function',function:{
+  name:'start_task',
+  description:'仅在用户明确要求跨多篇资料的综合整理、分阶段长任务、系统性文献综述或批量书库整理时，首轮单独调用。普通问答、查书、读单篇文稿、单次操作直接使用已有工具。任务会在本机保存进度。',
+  parameters:{type:'object',properties:{skill:{type:'string',enum:['auto','study-notes','literature-review','formula-extract','library-organize']}},
+    required:['skill'],additionalProperties:false}
+}};
+
 export async function runAgent(input, {
   model = deepseek, vision = transcribe, api, approve = () => false,
   signal:external, maxSteps = 8, maxCalls = 12, directory=defaultDirectory,
-  engine, progress, onDelta, workspace, exportDir, policy, pdfPath, visionAll=false, refresh=false
+  autoPlan=false, engine, progress, onDelta, workspace, exportDir, policy, pdfPath, visionAll=false, refresh=false
 } = {}) {
   if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32 ||
       !Number.isInteger(maxCalls) || maxCalls < 0 || maxCalls > 48) throw Error('执行预算无效');
@@ -58,9 +65,10 @@ export async function runAgent(input, {
     const seen = new Set();
     for (let steps = 1; steps <= maxSteps; steps++) {
       signal.throwIfAborted();
-      progress?.('DeepSeek 正在处理 · 第 '+steps+' 轮');
+      progress?.(steps === 1 ? '思考中…' : '正在整理…');
       compact(messages);
-      const reply = await model({messages,tools,signal,onDelta});
+      const canPlan = autoPlan && !policy && steps === 1 && !pdfPath && !input.image;
+      const reply = await model({messages,tools:canPlan ? [...tools,taskTool] : tools,signal,onDelta});
       signal.throwIfAborted();
       const calls = reply?.tool_calls ?? [];
       if (!Array.isArray(calls)) throw Error('模型返回的工具调用无效');
@@ -78,6 +86,15 @@ export async function runAgent(input, {
             typeof call.function?.name !== 'string' || typeof call.function.arguments !== 'string')
           throw Error('工具调用格式无效或调用 ID 重复');
         seen.add(call.id);
+      }
+      // Hand only the original request to the scheduler. Model arguments
+      // cannot change the prompt, approve writes, or choose a stored task.
+      if (calls.some(call=>call.function.name==='start_task')) {
+        if (!canPlan || calls.length!==1) throw Error('请将复杂任务单独提交');
+        const args=JSON.parse(calls[0].function.arguments);
+        if (!args || Object.keys(args).length!==1 || !taskTool.function.parameters.properties.skill.enum.includes(args.skill))
+          throw Error('无法识别任务类型');
+        return {startSkill:args.skill};
       }
       messages.push({role:'assistant',content:reply.content ?? null,tool_calls:calls});
       for (const call of calls) {

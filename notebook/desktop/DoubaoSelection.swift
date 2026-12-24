@@ -36,21 +36,21 @@ enum DoubaoSelection {
         switch status {
         case 200: break
         case 401: throw SelectionError("云端设备未授权，请检查本机设备配置")
-        case 403,404: throw SelectionError("豆包模型未开通或无访问权限")
-        case 429: throw SelectionError("豆包请求限流或额度不足")
-        default: throw SelectionError("豆包识别失败（\(status)），请重试")
+        case 403,404: throw SelectionError("云端识别服务未开通或无访问权限")
+        case 429: throw SelectionError("云端请求限流或额度不足")
+        default: throw SelectionError("云端识别失败（\(status)），请重试")
         }
         guard data.count <= 2_097_152,
               let response = try? JSONSerialization.jsonObject(with:data) as? [String:Any],
               response["status"] as? String == "completed",
               let output = response["output"] as? [[String:Any]] else {
-            throw SelectionError("豆包未完整返回，请缩小选区重试")
+            throw SelectionError("云端未完整返回，请缩小选区重试")
         }
         var text = ""
         for item in output where item["type"] as? String == "message" && item["role"] as? String == "assistant" {
             for part in item["content"] as? [[String:Any]] ?? [] {
                 guard part["type"] as? String == "output_text", let value = part["text"] as? String else {
-                    throw SelectionError("豆包无法识别这张图片")
+                    throw SelectionError("云端无法识别这张图片")
                 }
                 text += value
             }
@@ -61,7 +61,7 @@ enum DoubaoSelection {
         }
         guard let result = try? JSONDecoder().decode(SelectionText.self,from:Data(text.utf8)),
               result.text.utf16.count <= 65536, (result.markdown?.utf16.count ?? 0) <= 65536
-        else { throw SelectionError("豆包返回格式异常，请重试") }
+        else { throw SelectionError("云端返回格式异常，请重试") }
         return result
     }
 }

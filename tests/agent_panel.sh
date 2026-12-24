@@ -23,10 +23,13 @@ export const transcribe = image => {
   if (image[0]!==255 || image[1]!==216) throw Error('unexpected scan');
   return '$$x^2$$';
 };
-export async function deepseek({messages,signal,onDelta}) {
+export async function deepseek({messages,signal,onDelta,tools}) {
   if (messages[0].content.includes("任务规划器")) return {content:JSON.stringify({steps:[{kind:"compose",title:"整理示例"}]})};
   if (messages[0].content.includes("交付核验员")) return {content:'{"ok":true}'};
   const last = messages.at(-1);
+  if (tools?.some(t=>t.function.name==="start_task") && /请整理示例|长任务暂停测试/.test(last.content)) {
+    return {tool_calls:[{type:"function",id:"plan",function:{name:"start_task",arguments:JSON.stringify({skill:"study-notes"})}}]};
+  }
   if(last.content.includes("长任务暂停测试")){
     await new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
   }

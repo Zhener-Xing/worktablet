@@ -1,12 +1,12 @@
 # worktablet
 
-首次使用请先按[开发与更新](#开发与更新)构建客户端，然后双击 **worktablet.app**。默认进入[书架](daily/README.md)，书架右侧可直接使用工作台文件、标签、浮窗、问答和框选。按 ⌘3 打开图书馆，按 ⌘1 回到书架。Mac 登录后会自动启动眼镜接收器。收到照片或录音时，接收器会尝试在后台打开 worktablet。日常使用无需浏览器插件。
+已安装的版本可直接从「应用程序」或桌面快捷方式打开。默认进入[书架](daily/README.md)，书架右侧可直接使用工作台文件、标签、浮窗、问答和框选。按 ⌘3 打开图书馆，按 ⌘1 回到书架。Mac 登录后会自动启动眼镜接收器。收到照片或录音时，接收器会尝试在后台打开 worktablet。日常使用无需浏览器插件。
 
 点虚线框按钮，框选照片或文稿里的图片，从框内拖到编辑中的 Note 即可插入截图。按住 Shift 拉框可以强制在本机截图。普通框选遇到文字或 PDF 等需要判断的区域时，工作台会通过云服务器发给[豆包](notebook/desktop/README.md#框选复制和拖放)，图表保留为截图，文字和公式可复制为原文和 LaTeX 源码。问答圈画在结束时发送保留的区域。
 
-在桌宠旁的常驻输入框里输入问题，按回车即可查书、读 Note 或整理图书馆。双击桌宠或按 ⌘⇧J 可展开完整对话。DeepSeek 回答会在气泡里边生成边排版 Markdown 和 LaTeX。点「复制回答」可取得源码。点「导入 PDF」在本机逐页解析并建立向量索引，扫描页发给豆包前会单独确认。也可以说「记住我希望先看例题」，确认后跨会话生效。提交问题时会将选区文字和来源、相关记忆和工具返回的资料提供给 DeepSeek。两种模型都通过[云端服务](daily/README.md#存储与维护)调用，首次构建前请配置设备地址与凭据。详见 [worktablet Agent](agent/README.md)。
+在桌宠旁的常驻输入框里输入问题，按回车即可查书、读 Note 或整理图书馆。双击桌宠或按 ⌘⇧J 可展开完整对话。DeepSeek 回答会在气泡里边生成边排版 Markdown 和 LaTeX。点右上角的复制图标可取得源码。点「＋」再选「导入 PDF」在本机逐页解析并建立向量索引，扫描页发给豆包前会单独确认。也可以说「记住我希望先看例题」，确认后跨会话生效。提交问题时会将选区文字和来源、相关记忆和工具返回的资料提供给 DeepSeek。两种模型都通过[云端服务](daily/README.md#存储与维护)调用，首次构建前请配置设备地址与凭据。详见 [worktablet Agent](agent/README.md)。
 
-在提问面板下方选择「长任务」「复习笔记」「文献综述」「公式整理」或「书库整理」，可查看计划、暂停并在重启后从「任务」菜单继续。长任务会在本机保存输入和执行记录。详见 [任务与恢复说明](agent/TASKS.md)。
+直接描述想做的事。助手会按需查书、阅读选区或处理文稿，复杂任务可分步执行。运行时可暂停，点「＋」再选「查看任务」可恢复。写入、下载与发送扫描页会先请求确认。
 
 ## 使用眼镜
 
@@ -16,7 +16,7 @@
 - 实时语音走加密蓝牙，连接就绪时无需等待 Wi-Fi。照片优先走可互通的 2.4 GHz Wi-Fi，失败可回退到蓝牙。语音流不完整或接收端不兼容时，眼镜在松手后尝试用 Wi-Fi 补传。未传录音仅暂存在板上，重启、深睡或下一次录音可能覆盖它。
 - Mac 接收器将互通检查、照片和录音补传端口绑定到 Wi-Fi 网卡，只向当前配对的眼镜提供该网卡的 IPv4 地址。若热点禁止设备互访或 Mac 到眼镜的回程被 VPN 接管，即使同连热点也可能回退到蓝牙。互通失败后，若接收器观察到回程从隧道恢复到所绑定的 Wi-Fi 网卡，会在原蓝牙会话上自动重试一次。接收器只读取这条路由，不改系统设置。
 - 本机状态接口 `http://127.0.0.1:17864/status` 的 `wifiInterface` 表示绑定的网卡。`lastProbeAt` 表示当前会话上一次收到有效互通请求的时间戳，`status` 为 `ready` 表示眼镜已确认互通。实际传图看 `lastPhotoAt` 是否更新及接收日志的“已保存 … 字节（Wi-Fi）”。
-- 眼镜和 Mac 的本地交接目录是 `received/`。扫描成功后旧原图和处理目录会按原有规则清理，已打开的照片有独立副本。转写保存在 `received/.workbench-transcripts/`，验证文字写入后自动删除对应的新 WAV。旧录音、无有效文字和转写失败的文件保留在 `received/audio/`。
+- 眼镜和 Mac 的本地交接目录是 `~/Library/Application Support/worktablet/received/`。扫描成功后旧原图和处理目录会按原有规则清理，已打开的照片有独立副本。转写保存在 `received/.workbench-transcripts/`，验证文字写入后自动删除对应的新 WAV。旧录音、无有效文字和转写失败的文件保留在 `received/audio/`。
 
 ### 眼镜省电与唤醒（v5 固件）
 
@@ -42,7 +42,7 @@ D1 只管深睡和唤醒，两种供电方式下都可用。进入深睡后，D0
 
 | 位置 | 用途 |
 | --- | --- |
-| `worktablet.app` | Mac 入口，与 `received/` 放在同一级 |
+| `worktablet.app` | Mac 应用，内置运行环境、配网助手和接收程序 |
 | [daily](daily/README.md) | 图书馆、书架、便签和云端 MySQL 服务 |
 | [notebook/desktop](notebook/desktop/README.md) | Swift 桌面端、照片浮窗与录音浮窗 |
 | [notebook](notebook/README.md) | 工作台编辑器网页源码与预览资源 |
@@ -60,11 +60,11 @@ D1 只管深睡和唤醒，两种供电方式下都可用。进入深睡后，D0
 | `npm run build` | 重新构建并签名根目录的 worktablet 客户端 |
 | `npm start` | 打开 worktablet |
 | `npm run receiver:status` | 查看登录接收服务状态 |
-| `npm run receiver:install` | 安装或重新载入接收器，更新接收代码或移动目录后运行 |
+| `python3 scripts/background_service.py install --app /Applications/worktablet.app` | 将开机接收器指向已安装的应用 |
 | `npm run typecheck` 和 `npm test` | 检查 TypeScript 并运行接收测试 |
 | `.venv/bin/python -m unittest discover -s tests` | 运行 Python 测试 |
 
-构建使用 Xcode 命令行工具、Node 24 和 Python 3.11 以上版本。新环境先运行 `npm ci`、`python3 -m venv .venv` 和 `.venv/bin/python -m pip install -e '.[ble,scan,images]'`，再构建客户端、运行 `python3 scripts/build_wifi_import.py` 并安装接收器。使用中的 Mac 已完成配置，无需重复安装。后台接收器运行时不要另开 `npm run receive`。
+开发构建使用 Xcode 命令行工具、Node 24 和 python.org 的 macOS Python 3.13。先运行 `npm ci`、`python3 -m venv .venv` 和 `.venv/bin/python -m pip install -e '.[ble,scan,images]'`。配置[设备地址与凭据](daily/README.md#存储与维护)后执行 `npm run build`，将生成的应用放进「应用程序」。运行 `python3 scripts/background_service.py install --app /Applications/worktablet.app` 可安装内置眼镜接收器。已安装的电脑不需要重做这些步骤。
 
 图书馆的笔记、便签、层级和原件保存在云端。原工作台内的笔记及导入文档继续保存在应用本机存储。迁移前使用「文件 → 导出工作台备份」，另行保管本地照片、录音和转写。请勿公开分享 `received/` 或构建目录，它们可能包含个人文件或本机配置。
 

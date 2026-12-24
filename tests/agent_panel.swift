@@ -150,7 +150,7 @@ struct AgentPanelTest {
             precondition(panel.isCompact && panel.isVisible && recordingAnchor == bottom)
             panel.makeKeyAndOrderFront(nil)
             precondition(panel.makeFirstResponder(field))
-            precondition(send.title == "提问 · 1 段")
+            precondition(send.title == "提问" && field.placeholderString?.contains("已选 1 段") == true)
             field.stringValue = "测试流式"
             let enter = NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:ProcessInfo.processInfo.systemUptime,
                                          windowNumber:panel.windowNumber,context:nil,characters:"\r",charactersIgnoringModifiers:"\r",isARepeat:false,keyCode:36)!
@@ -180,7 +180,7 @@ struct AgentPanelTest {
             send.performClick(nil)
             let stopped = await body()
             guard field.isEnabled && send.title == "提问" && stopped.contains("已中断") && stopped.contains("停止前的内容") && !stopped.contains("迟到的内容") else { exit(2) }
-            guard controls.contains(where:{ ($0 as? NSButton)?.title=="导入 PDF" }) else { exit(3) }
+            guard controls.contains(where:{ ($0 as? NSButton)?.toolTip=="导入 PDF 或查看任务" }) else { exit(3) }
             let timer = Timer(timeInterval:0.1,repeats:true) { _ in
                 MainActor.assumeIsolated {
                     if let modal = NSApp.modalWindow, modal !== panel {
@@ -209,8 +209,7 @@ struct AgentPanelTest {
             precondition(clipboard.string(forType:.string) == "$$x^2$$")
             clipboard.releaseGlobally()
             print("PASS original LaTeX on private pasteboard")
-            guard let mode = controls.compactMap({$0 as? NSPopUpButton}).first else { exit(7) }
-            mode.selectItem(at:2)
+            guard !controls.contains(where: { $0 is NSPopUpButton }), panel.title == "worktablet" else { exit(7) }
             field.stringValue = "请整理示例"
             send.performClick(nil)
             for _ in 0..<150 {
@@ -221,7 +220,6 @@ struct AgentPanelTest {
             let inspector = AgentRunner()
             _ = try? await inspector.run(["taskCommand":"list"],confirm:{_ in false})
             guard inspector.tasks.first?["state"] as? String == "done" else { exit(9) }
-            mode.selectItem(at:1)
             field.stringValue = "长任务暂停测试"
             send.performClick(nil)
             for _ in 0..<150 {

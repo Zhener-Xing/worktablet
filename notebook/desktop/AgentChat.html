@@ -14,7 +14,7 @@ aside:not(:empty),footer:not(:empty) { padding:10px 0 }
 article { scroll-margin-top:8px }
 article+article { margin-top:18px }
 header { font-size:12px; font-weight:600; color:var(--accent); margin-bottom:4px }
-.streaming header::after { content:' · 正在生成'; color:var(--muted); font-weight:400 }
+header:empty { display:none }
 .question { width:fit-content; max-width:90%; margin-left:auto }
 .question header { text-align:right; color:var(--muted) }
 .question .message { background:var(--tint); border-radius:14px 4px 14px 14px; padding:6px 12px }

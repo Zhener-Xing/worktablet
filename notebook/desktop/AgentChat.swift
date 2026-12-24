@@ -33,7 +33,7 @@ final class AgentChat: WKWebView, WKNavigationDelegate {
         }
         super.init(frame:.zero,configuration:config)
         navigationDelegate = self
-        setAccessibilityLabel("DeepSeek 对话")
+        setAccessibilityLabel("工作台对话")
         loadHTMLString(page,baseURL:nil)
     }
     required init?(coder:NSCoder) { fatalError() }

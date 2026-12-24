@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { access, mkdir, readFile } from 'node:fs/promises';
 import { writeFileSync, renameSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,11 +31,13 @@ const { values } = parseArgs({ allowNegative: true, options: {
 if (values.help) {
     console.log('npm run receive -- [--output 目录] [--device 设备UUID] [--aspect auto|4:3|16:9] [--no-scan]\n默认保存到 received/，每收到一张照片立即在后台裁切、拉正并生成白底彩色版，结果位于保存目录的 scanned/。新图处理成功后删除此前接收的原图及处理目录，只保留最新结果；失败则保留上一张。\n--no-scan：只保存原图，关闭自动处理和清理。Ctrl+C 退出。\n--stdin：从标准输入读取桥接 JSON，用于离线验证。');
 } else {
-    const output = resolve(values.output ?? join(root, 'received'));
-    const workbenchApp = join(root, 'worktablet.app');
+    const bundled = root.endsWith('/Contents/Resources/receiver');
+    const inbox = bundled ? join(homedir(),'Library/Application Support/worktablet/received') : join(root,'received');
+    const output = resolve(values.output ?? inbox);
+    const workbenchApp = bundled ? resolve(root,'../../..') : join(root,'worktablet.app');
     let openingWorkbench = false;
     function openWorkbenchIfNeeded() {
-        if (values.stdin || process.platform !== 'darwin' || output !== join(root, 'received') || openingWorkbench) return;
+        if (values.stdin || process.platform !== 'darwin' || output !== inbox || openingWorkbench) return;
         openingWorkbench = true;
         // Keep the existing editor's focus and selection intact if it is already running.
         execFile('/usr/bin/pgrep', ['-x', 'worktablet'], error => {
@@ -45,7 +48,7 @@ if (values.help) {
             });
         });
     }
-    await mkdir(output, { recursive: true });
+    await mkdir(output, { recursive: true, mode: 0o700 });
     let connected = false, connectedAt = 0, bridgeSeenAt = 0;
     const publishConnection = () => {
         if (values.stdin) return;
@@ -61,7 +64,11 @@ if (values.help) {
         onDrop: reason => console.error(`[丢弃] ${reason}`),
         onComplete: (ms, packets) => console.log(`蓝牙照片从首包到结束包 ${ms} ms，共 ${packets} 个数据包`),
     });
-    const python = process.env.WORKTABLET_PYTHON ?? join(root, '.venv/bin/python');
+    const python = bundled ? join(root, 'python/bin/python') : process.env.WORKTABLET_PYTHON ?? join(root, '.venv/bin/python');
+    if (bundled) {
+        process.env.PYTHONDONTWRITEBYTECODE = '1';
+        process.env.PYTHONNOUSERSITE = '1';
+    }
     let scans = Promise.resolve();
     const enqueueScan = (path: string, previous: string[]) => {
         // Serialize CPU work without blocking BLE notifications or packet timeout.

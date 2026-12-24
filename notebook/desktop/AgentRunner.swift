@@ -21,7 +21,10 @@ final class AgentRunner {
 
     func run(_ request:[String:Any], confirm:([String:Any]) -> Bool) async throws -> String {
         let fm = FileManager.default
-        let runtimes = ["/usr/local/bin/node","/opt/homebrew/bin/node"]
+        var runtimes = [Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/node").path]
+        #if ZHIXU_QA
+        runtimes += ["/usr/local/bin/node","/opt/homebrew/bin/node"]
+        #endif
         guard let node = runtimes.first(where:fm.isExecutableFile(atPath:)),
               let script = Bundle.main.resourceURL?.appendingPathComponent("agent/index.js"),
               fm.fileExists(atPath:script.path) else { throw SelectionError("找不到worktablet Agent 或 Node.js") }
@@ -29,9 +32,9 @@ final class AgentRunner {
         guard data.count <= 256 * 1024 else { throw SelectionError("上下文太长，请缩小选区或开启新问题") }
         process.executableURL = URL(fileURLWithPath:node)
         process.arguments = [script.path,"--bridge"]
-        let root = Bundle.main.bundleURL.deletingLastPathComponent()
+        let root = fm.homeDirectoryForCurrentUser.appendingPathComponent("Downloads/worktablet")
         process.environment = ["HOME":fm.homeDirectoryForCurrentUser.path,
-                               "ZHIXU_DOWNLOAD_DIR":root.appendingPathComponent("daily/downloads").path]
+                               "ZHIXU_DOWNLOAD_DIR":root.path]
         #if ZHIXU_QA
         process.environment?["ZHIXU_AGENT_DIR"] = script.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("test-data").path
         #endif
@@ -93,17 +96,17 @@ final class AgentRunner {
         let names = ["update_document":"替换笔记全文","append_document":"追加笔记内容","create_chapter":"新建章节",
                      "undo_action":"恢复笔记原文","open_document":"打开文稿","navigate_page":"跳转 PDF 页码",
                      "export_document":"导出文档","memory":"更改长期记忆","index_documents":"在本机解析并建立索引","forget_index":"移除本机索引",
-                     "scan_pdf":"发送下列页面给豆包识别","create_book":"新建书本","move_document":"移动文档","library":"修改书柜或归类",
+                     "scan_pdf":"发送下列页面给云端识别","create_book":"新建书本","move_document":"移动文档","library":"修改书柜或归类",
                      "shelve_books":"更改上架状态","download_files":"下载原件","get_documents":"批量读取或下载文稿"]
         guard let name = message["name"] as? String, let title = names[name],
               let args = message["args"] as? [String:Any],
               let data = try? JSONSerialization.data(withJSONObject:args,options:[.prettyPrinted,.sortedKeys]) else { return false }
         let dialog = NSAlert()
         dialog.messageText = "允许 worktablet \(title)？"
-        let notes = ["memory":"保存的记忆可在以后提问时提供给 DeepSeek。删除只影响长期记忆。",
-                     "index_documents":"PDF 会临时下载并逐页解析。原文和向量保存在本机，命中片段可随提问发给 DeepSeek。扫描页另行确认。",
+        let notes = ["memory":"保存的记忆可在以后提问时提供给云端助手。删除只影响长期记忆。",
+                     "index_documents":"PDF 会临时下载并逐页解析。原文和向量保存在本机，命中片段可随提问发给云端助手。扫描页另行确认。",
                      "forget_index":"只会移除本机索引，图书馆和本机原件不变。",
-                     "scan_pdf":"将逐页发送整页图片给豆包，按实际用量计费。取消后保留可提取的文字。"]
+                     "scan_pdf":"将逐页发送整页图片给云端，按实际用量计费。取消后保留可提取的文字。"]
         dialog.informativeText = notes[name] ?? "请核对本次调用的目标和内容。选中「允许一次」只会执行下面这次操作。"
         let preview = NSTextView.scrollableTextView()
         preview.frame = NSRect(x:0,y:0,width:390,height:160)
