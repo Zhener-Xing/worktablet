@@ -53,7 +53,16 @@ struct AgentPanelTest {
             precondition(bubble.tail == .none && panel.isMovable)
             questions.followPet(bottom)
             let controls = panel.controls.subviews
-            let send = controls.compactMap { $0 as? NSButton }.first { $0.title=="提问" }!
+            let send = controls.compactMap { $0 as? NSButton }.first { $0.accessibilityLabel()=="提问" }!
+            let copy = controls.compactMap { $0 as? NSButton }.first { $0.accessibilityLabel() == "复制选区" }!
+            @MainActor func checkIcons(_ action:String) {
+                panel.controls.layoutSubtreeIfNeeded()
+                precondition(copy.accessibilityLabel() == action && !copy.isHidden && copy.frame.width == 22)
+                for button in [copy,send] {
+                    precondition(button.title.isEmpty && button.image != nil && button.imagePosition == .imageOnly)
+                }
+            }
+            checkIcons("复制选区")
             func body() async -> String {
                 (try? await panel.transcript.evaluateJavaScript("document.body.innerText.trim()")) as? String ?? ""
             }
@@ -118,7 +127,7 @@ struct AgentPanelTest {
                 RunLoop.main.add(timer,forMode:.modalPanel)
                 send.performClick(nil)
                 for _ in 0..<150 {
-                    if send.title == "提问" { break }
+                    if send.accessibilityLabel() == "提问" { break }
                     try? await Task.sleep(for:.milliseconds(30))
                 }
                 timer.invalidate()
@@ -150,36 +159,48 @@ struct AgentPanelTest {
             precondition(panel.isCompact && panel.isVisible && recordingAnchor == bottom)
             panel.makeKeyAndOrderFront(nil)
             precondition(panel.makeFirstResponder(field))
-            precondition(send.title == "提问" && field.placeholderString?.contains("已选 1 段") == true)
+            precondition(send.accessibilityLabel() == "提问" && field.placeholderString?.contains("已选 1 段") == true)
             field.stringValue = "测试流式"
             let enter = NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:ProcessInfo.processInfo.systemUptime,
                                          windowNumber:panel.windowNumber,context:nil,characters:"\r",charactersIgnoringModifiers:"\r",isARepeat:false,keyCode:36)!
             panel.sendEvent(enter)
-            precondition(!panel.isCompact && panel.isVisible && recordingAnchor == nil && send.title == "停止")
+            precondition(!panel.isCompact && panel.isVisible && recordingAnchor == nil && send.accessibilityLabel() == "停止")
             precondition(field.isEnabled && field.stringValue.isEmpty)
             field.stringValue = "下一问草稿"
             field.sendAction(field.action,to:field.target)
-            precondition(send.title == "停止")
+            precondition(send.accessibilityLabel() == "停止")
             guard await waitForDOM("document.querySelector('.streaming strong')?.textContent === '边写边排' && !document.querySelector('.streaming math')"),
-                  field.isEnabled, send.title == "停止" else { print("no early Markdown",await body()); exit(14) }
+                  field.isEnabled, send.accessibilityLabel() == "停止" else { print("no early Markdown",await body()); exit(14) }
             guard await waitForDOM("document.querySelector('.streaming math[display=block] mfrac')?.textContent === '12'"),
-                  field.isEnabled, send.title == "停止", !(await body()).contains("生成结束") else { print("no early formula",await body()); exit(15) }
+                  field.isEnabled, send.accessibilityLabel() == "停止", !(await body()).contains("生成结束") else { print("no early formula",await body()); exit(15) }
             for _ in 0..<150 {
-                if send.title == "提问" { break }
+                if send.accessibilityLabel() == "提问" { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
             let completed = await body()
             guard field.isEnabled, field.stringValue == "下一问草稿", completed.hasSuffix("生成结束"), completed.components(separatedBy:"边写边排").count == 2,
                   await waitForDOM("!document.querySelector('.streaming') && !!document.querySelector('article:last-child mfrac')") else { print(completed); exit(16) }
-            controls.compactMap { $0 as? NSButton }.first { $0.title == "复制回答" }!.performClick(nil)
+            checkIcons("复制回答")
+            if let path = ProcessInfo.processInfo.environment["ZHIXU_COPY_PREVIEW"],
+               let image = copy.bitmapImageRepForCachingDisplay(in:copy.bounds) {
+                copy.cacheDisplay(in:copy.bounds,to:image)
+                try? image.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:path))
+            }
+            copy.performClick(nil)
+            precondition(copy.title.isEmpty && copy.toolTip == "已复制" && copy.imagePosition == .imageOnly)
             precondition(clipboard.string(forType:.string) == "**边写边排**\n\n$$\\frac{1}{2}$$\n\n生成结束")
+            try? await Task.sleep(for:.milliseconds(1150))
+            checkIcons("复制回答")
+            precondition(copy.toolTip == "复制回答")
             print("PASS Markdown and MathML visible before completion, single streamed answer, exact source copy")
             field.stringValue = "测试停止"
             send.performClick(nil)
             guard await waitForDOM("document.querySelector('.streaming')?.innerText.includes('停止前的内容')") else { exit(17) }
             send.performClick(nil)
             let stopped = await body()
-            guard field.isEnabled && send.title == "提问" && stopped.contains("已中断") && stopped.contains("停止前的内容") && !stopped.contains("迟到的内容") else { exit(2) }
+            checkIcons("复制片段")
+            print("PASS icon-only copy and send controls for selections, answers, feedback and interrupted output")
+            guard field.isEnabled && send.accessibilityLabel() == "提问" && stopped.contains("已中断") && stopped.contains("停止前的内容") && !stopped.contains("迟到的内容") else { exit(2) }
             guard controls.contains(where:{ ($0 as? NSButton)?.toolTip=="导入 PDF 或查看任务" }) else { exit(3) }
             let timer = Timer(timeInterval:0.1,repeats:true) { _ in
                 MainActor.assumeIsolated {
@@ -191,7 +212,7 @@ struct AgentPanelTest {
             RunLoop.main.add(timer,forMode:.modalPanel)
             panel.runQuestion("导入测试文件",localPDF:CommandLine.arguments[1])
             for _ in 0..<500 {
-                if send.title == "提问" { break }
+                if send.accessibilityLabel() == "提问" { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
             timer.invalidate()
@@ -199,12 +220,12 @@ struct AgentPanelTest {
             field.stringValue = "回读扫描页"
             send.performClick(nil)
             for _ in 0..<150 {
-                if send.title == "提问" { break }
+                if send.accessibilityLabel() == "提问" { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
             let math = try? await panel.transcript.evaluateJavaScript("document.querySelector('article:last-child math msup')?.textContent")
             guard math as? String == "x2" else { print(await body()); exit(5) }
-            let copy = controls.compactMap { $0 as? NSButton }.first { $0.title == "复制回答" }!
+            checkIcons("复制回答")
             copy.performClick(nil)
             precondition(clipboard.string(forType:.string) == "$$x^2$$")
             clipboard.releaseGlobally()
@@ -213,7 +234,7 @@ struct AgentPanelTest {
             field.stringValue = "请整理示例"
             send.performClick(nil)
             for _ in 0..<150 {
-                if send.title == "提问" { break }
+                if send.accessibilityLabel() == "提问" { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
             guard await body().hasSuffix("完成长任务") else { print(await body());exit(8) }
@@ -226,10 +247,10 @@ struct AgentPanelTest {
                 if await body().contains("任务进度") { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
-            guard await body().contains("任务进度") && send.title=="暂停" else { print(await body()); exit(10) }
+            guard await body().contains("任务进度") && send.accessibilityLabel()=="暂停" else { print(await body()); exit(10) }
             send.performClick(nil)
             for _ in 0..<150 {
-                if send.title == "提问" { break }
+                if send.accessibilityLabel() == "提问" { break }
                 try? await Task.sleep(for:.milliseconds(30))
             }
             let paused = AgentRunner()

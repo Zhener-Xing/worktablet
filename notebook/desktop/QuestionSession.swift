@@ -539,7 +539,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     private var expandedLayout = [NSLayoutConstraint]()
     private var compactLayout = [NSLayoutConstraint]()
     private(set) var isCompact = false
-    private lazy var ask = NSButton(title:"提问",target:self,action:#selector(sendQuestion))
+    private lazy var ask = NSButton(title:"",target:self,action:#selector(sendQuestion))
     private lazy var more = NSButton(image:NSImage(systemSymbolName:"plus.circle",accessibilityDescription:"更多操作")!,
                                      target:self,action:#selector(showMenu))
     private var longRunning = false
@@ -552,7 +552,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     private var petHead: CGPoint?
     private var preferredSize = CGSize(width:410,height:330)
     private let count = NSTextField(labelWithString:"云端正在识别选区…")
-    private lazy var copyButton = NSButton(title:"复制选区",target:self,action:#selector(copyAll))
+    private lazy var copyButton = NSButton(title:"",target:self,action:#selector(copyAll))
+    private var copyFeedback:Task<Void,Never>?
     private(set) var isWaiting = true
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -598,9 +599,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         more.toolTip = "导入 PDF 或查看任务"
         more.isEnabled = false
         let copy = copyButton
-        copy.image = NSImage(systemSymbolName:"doc.on.doc",accessibilityDescription:"复制")
+        updateCopyAction("复制选区")
         copy.isEnabled = false
-        copy.toolTip = "复制选区或最近的回答"
         for button in [copy,more,ask] {
             button.isBordered = false
             button.imagePosition = .imageOnly
@@ -650,6 +650,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
             count.leadingAnchor.constraint(equalTo:heading.trailingAnchor,constant:10),
             count.trailingAnchor.constraint(lessThanOrEqualTo:copy.leadingAnchor,constant:-6),
             count.centerYAnchor.constraint(equalTo:heading.centerYAnchor),
+            copy.widthAnchor.constraint(equalToConstant:22),
+            copy.heightAnchor.constraint(equalToConstant:22),
             copy.trailingAnchor.constraint(equalTo:fold.leadingAnchor,constant:-8),
             copy.centerYAnchor.constraint(equalTo:heading.centerYAnchor)
         ]
@@ -698,9 +700,8 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
             (selections.isEmpty ? "输入问题，回车发送" : "已选 \(selections.count) 段，输入问题")
         let busy = agent != nil
         let symbol = busy ? (longRunning ? "pause.circle.fill" : "stop.circle.fill") : "arrow.up.circle.fill"
-        ask.title = busy ? (longRunning ? "暂停" : "停止") : "提问"
-        ask.image = NSImage(systemSymbolName:symbol,accessibilityDescription:ask.title)
-        ask.toolTip = ask.title
+        let action = busy ? (longRunning ? "暂停" : "停止") : "提问"
+        setIcon(ask,symbol,action)
         ask.isEnabled = !isWaiting
         more.isEnabled = !busy && !isWaiting
         copyButton.isHidden = isCompact || !copyButton.isEnabled || isWaiting
@@ -750,7 +751,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
         selections = marks.map { ["source":$0.source,"text":$0.text] }
         updateInput()
         plainText = marks.map(\.text).joined(separator:"\n\n")
-        copyButton.title = "复制选区"
+        updateCopyAction("复制选区")
         copyButton.isEnabled = !plainText.isEmpty
         transcript.showHint(marks.isEmpty ? "" : "已附上圈选内容")
         let status = marks.isEmpty ? "" : "已选 \(marks.count) 段"
@@ -769,7 +770,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
     private func stopAgent() {
         if let partial = transcript.interrupt() {
             plainText = partial
-            copyButton.title = "复制片段"
+            updateCopyAction("复制片段")
         }
         copyButton.isEnabled = !isWaiting && !plainText.isEmpty
         transcript.plan(nil)
@@ -917,7 +918,7 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
                 else if control == nil && (runner.taskInfo == nil || runner.taskInfo?["state"] as? String == "done") { self.history.append(["question":prompt,"answer":answer]) }
                 self.transcript.append(role:"answer",source:answer)
                 self.plainText = answer
-                self.copyButton.title = "复制回答"
+                self.updateCopyAction("复制回答")
                 self.copyButton.isEnabled = true
                 self.count.stringValue = self.currentDocument?.components(separatedBy:" · 索引 ID ").first ?? ""
                 self.count.toolTip = self.currentDocument ?? self.count.stringValue
@@ -937,10 +938,32 @@ final class AgentPanel: NSPanel, NSWindowDelegate {
             }
         }
     }
+    // Changing a button title can put AppKit back into image-and-text mode.
+    private func setIcon(_ button:NSButton, _ symbol:String, _ label:String) {
+        button.image = NSImage(systemSymbolName:symbol,accessibilityDescription:label)
+        button.imagePosition = .imageOnly
+        button.setAccessibilityLabel(label)
+        button.toolTip = label
+    }
+
+    private func updateCopyAction(_ label:String) {
+        copyFeedback?.cancel()
+        copyFeedback = nil
+        setIcon(copyButton,"doc.on.doc",label)
+    }
+
     @objc private func copyAll(_ sender: NSButton) {
         clipboard.clearContents()
-        clipboard.setString(plainText,forType:.string)
+        guard clipboard.setString(plainText,forType:.string) else { return }
+        copyFeedback?.cancel()
+        let action = sender.accessibilityLabel() ?? "复制"
+        sender.image = NSImage(systemSymbolName:"checkmark",accessibilityDescription:"已复制")
         sender.toolTip = "已复制"
+        copyFeedback = Task { [weak self] in
+            try? await Task.sleep(for:.milliseconds(950))
+            guard !Task.isCancelled, let self else { return }
+            self.setIcon(self.copyButton,"doc.on.doc",action)
+        }
     }
     override func performClose(_ sender:Any?) { close() }
     override func cancelOperation(_ sender: Any?) {
